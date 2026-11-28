@@ -1,4 +1,3 @@
-
 package GUI;
 
 import Database.DBConnection;
@@ -8,15 +7,21 @@ import java.sql.*;
 import javax.swing.*;
 import javax.swing.border.*;
 
-public class VoterElectionDetailsPanel extends JPanel implements ActionListener {
+public class VoterElectionDetailsPanel extends JPanel
+        implements ActionListener {
 
-    private String voterName, voterID, electionName, description, electionStatus;
+    private String voterName, voterID, electionName;
+    private String description, electionStatus;
     private int electionID;
-    private Runnable backAction;
 
-    private JButton backButton, candidatesButton, voteButton, resultsButton;
+    private Runnable backAction;
+    private Runnable candidatesAction;
+    private Runnable voteAction;
+    private Runnable resultsAction;
+
+    private JButton backButton, candidatesButton;
+    private JButton voteButton, resultsButton;
     private JLabel statusLabel;
-    private JPanel contentPanel;
 
     public VoterElectionDetailsPanel(
             String voterName,
@@ -25,7 +30,10 @@ public class VoterElectionDetailsPanel extends JPanel implements ActionListener 
             String electionName,
             String description,
             String electionStatus,
-            Runnable backAction) {
+            Runnable backAction,
+            Runnable candidatesAction,
+            Runnable voteAction,
+            Runnable resultsAction) {
 
         this.voterName = voterName;
         this.voterID = voterID;
@@ -33,7 +41,11 @@ public class VoterElectionDetailsPanel extends JPanel implements ActionListener 
         this.electionName = electionName;
         this.description = description;
         this.electionStatus = electionStatus;
+
         this.backAction = backAction;
+        this.candidatesAction = candidatesAction;
+        this.voteAction = voteAction;
+        this.resultsAction = resultsAction;
 
         setLayout(null);
         setBackground(new Color(240, 246, 252));
@@ -59,18 +71,6 @@ public class VoterElectionDetailsPanel extends JPanel implements ActionListener 
         backButton.setCursor(new Cursor(Cursor.HAND_CURSOR));
         backButton.addActionListener(this);
 
-        backButton.addMouseListener(new MouseAdapter() {
-            @Override
-            public void mouseEntered(MouseEvent e) {
-                backButton.setForeground(new Color(180, 210, 240));
-            }
-
-            @Override
-            public void mouseExited(MouseEvent e) {
-                backButton.setForeground(Color.WHITE);
-            }
-        });
-
         JLabel titleLabel = new JLabel("ELECTION DETAILS");
         titleLabel.setFont(new Font("Arial", Font.BOLD, 23));
         titleLabel.setForeground(Color.WHITE);
@@ -79,7 +79,7 @@ public class VoterElectionDetailsPanel extends JPanel implements ActionListener 
         headerPanel.add(backButton);
         headerPanel.add(titleLabel);
 
-        contentPanel = new JPanel(null);
+        JPanel contentPanel = new JPanel(null);
         contentPanel.setBackground(Color.WHITE);
         contentPanel.setBorder(new LineBorder(
                 new Color(210, 220, 230), 1, true
@@ -101,7 +101,7 @@ public class VoterElectionDetailsPanel extends JPanel implements ActionListener 
 
         statusLabel = new JLabel();
         statusLabel.setFont(new Font("Arial", Font.BOLD, 14));
-        statusLabel.setBounds(35, 135, 400, 30);
+        statusLabel.setBounds(35, 135, 500, 30);
 
         JLabel sectionLabel = new JLabel("AVAILABLE SECTIONS");
         sectionLabel.setFont(new Font("Arial", Font.BOLD, 17));
@@ -233,101 +233,24 @@ public class VoterElectionDetailsPanel extends JPanel implements ActionListener 
         return false;
     }
 
-    private JFrame getParentFrame() {
-        return (JFrame) SwingUtilities.getWindowAncestor(this);
-    }
-
-    private void openCandidatePanel() {
-
-        JFrame parentFrame = getParentFrame();
-
-        if (parentFrame == null) {
-            return;
-        }
-
-        VoterCandidatePanel panel = new VoterCandidatePanel(
-                voterName,
-                voterID,
-                electionID,
-                electionName,
-                () -> {
-                    parentFrame.setContentPane(this);
-                    parentFrame.revalidate();
-                    parentFrame.repaint();
-                }
-        );
-
-        parentFrame.setContentPane(panel);
-        parentFrame.revalidate();
-        parentFrame.repaint();
-    }
-
-    private void openCastVotePanel() {
-
-        JFrame parentFrame = getParentFrame();
-
-        CastVotePanel panel = new CastVotePanel(
-                voterName,
-                voterID,
-                electionID,
-                electionName,
-                electionStatus
-        );
-
-        panel.setVisible(true);
-
-        if (parentFrame != null) {
-            parentFrame.setVisible(false);
-        }
-    }
-
-    private void openResultsPanel() {
-
-        JFrame parentFrame = getParentFrame();
-
-        VoterElectionResultsPanel panel =
-                new VoterElectionResultsPanel(
-                        voterName,
-                        voterID,
-                        electionID,
-                        () -> {
-                            parentFrame.setVisible(true);
-                            parentFrame.setContentPane(this);
-                            parentFrame.revalidate();
-                            parentFrame.repaint();
-                        }
-                );
-
-        panel.setVisible(true);
-
-        if (parentFrame != null) {
-            parentFrame.setVisible(false);
-        }
-    }
-
     @Override
     public void actionPerformed(ActionEvent e) {
 
         if (e.getSource() == backButton) {
 
-            if (backAction != null) {
-                backAction.run();
-            }
+            backAction.run();
 
         } else if (e.getSource() == candidatesButton) {
 
-            openCandidatePanel();
+            candidatesAction.run();
 
         } else if (e.getSource() == voteButton) {
 
-            openCastVotePanel();
+            voteAction.run();
 
         } else if (e.getSource() == resultsButton) {
 
-            openResultsPanel();
+            resultsAction.run();
         }
     }
 }
-
-
-
