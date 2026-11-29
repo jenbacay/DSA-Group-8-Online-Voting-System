@@ -1,4 +1,3 @@
-
 package GUI;
 
 import Database.DBConnection;
@@ -11,7 +10,8 @@ import java.sql.*;
 import java.util.ArrayList;
 import java.util.List;
 
-public class VoterElectionResultsPanel extends JFrame implements ActionListener {
+public class VoterElectionResultsPanel extends JPanel
+        implements ActionListener {
 
     private JPanel mainPanel, summaryPanel, barChartPanel, rankingPanel;
     private JComboBox<String> positionComboBox;
@@ -31,13 +31,6 @@ public class VoterElectionResultsPanel extends JFrame implements ActionListener 
     private final Color lightBlue = new Color(240, 246, 252);
     private final Color borderBlue = new Color(190, 215, 240);
 
-    private String[] positions = {
-        "SK Chairperson",
-        "SK Kagawad",
-        "SK Treasurer",
-        "SK Secretary"
-    };
-
     private List<String[]> candidateResults = new ArrayList<>();
 
     public VoterElectionResultsPanel(
@@ -55,24 +48,18 @@ public class VoterElectionResultsPanel extends JFrame implements ActionListener 
         this.electionID = electionID;
         this.backAction = backAction;
 
-        setTitle("Election Results");
-        setSize(900, 600);
-        setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
-        setLocationRelativeTo(null);
-        setResizable(false);
         setLayout(null);
+        setBackground(lightBlue);
 
-        getContentPane().setBackground(lightBlue);
-
-        mainPanel = new JPanel();
-        mainPanel.setLayout(null);
+        mainPanel = new JPanel(null);
         mainPanel.setBounds(20, 20, 845, 525);
         mainPanel.setBackground(lightBlue);
         mainPanel.setBorder(new LineBorder(borderBlue, 1));
+
         add(mainPanel);
 
         createResultsPanel();
-        loadResults();
+        loadPositions();
     }
 
     private void createResultsPanel() {
@@ -96,14 +83,13 @@ public class VoterElectionResultsPanel extends JFrame implements ActionListener 
         positionLabel.setBounds(20, 70, 100, 28);
         mainPanel.add(positionLabel);
 
-        positionComboBox = new JComboBox<>(positions);
+        positionComboBox = new JComboBox<>();
         positionComboBox.setFont(new Font("Arial", Font.PLAIN, 12));
         positionComboBox.setBounds(120, 70, 190, 28);
         positionComboBox.addActionListener(this);
         mainPanel.add(positionComboBox);
 
-        summaryPanel = new JPanel();
-        summaryPanel.setLayout(null);
+        summaryPanel = new JPanel(null);
         summaryPanel.setBackground(Color.WHITE);
         summaryPanel.setBorder(new LineBorder(borderBlue, 1));
         summaryPanel.setBounds(20, 108, 805, 65);
@@ -138,7 +124,7 @@ public class VoterElectionResultsPanel extends JFrame implements ActionListener 
 
                 super.paintComponent(g);
 
-                Graphics2D g2 = (Graphics2D) g;
+                Graphics2D g2 = (Graphics2D) g.create();
 
                 g2.setRenderingHint(
                         RenderingHints.KEY_ANTIALIASING,
@@ -182,32 +168,30 @@ public class VoterElectionResultsPanel extends JFrame implements ActionListener 
                             15, 75
                     );
 
+                    g2.dispose();
                     return;
                 }
 
                 int count = candidateResults.size();
 
                 int slotWidth = Math.max(
-                        1,
-                        (chartRight - chartLeft) / count
+                        1, (chartRight - chartLeft) / count
                 );
 
                 int barWidth = Math.max(
-                        5,
-                        Math.min(25, slotWidth - 5)
+                        5, Math.min(25, slotWidth - 5)
                 );
 
                 String firstParty = candidateResults.get(0)[3];
 
-                int index = 0;
+                for (int i = 0; i < count; i++) {
 
-                for (String[] candidate : candidateResults) {
-
+                    String[] candidate = candidateResults.get(i);
                     int votes = Integer.parseInt(candidate[4]);
 
                     int barHeight = votes * chartHeight / maxVotes;
 
-                    int x = chartLeft + index * slotWidth
+                    int x = chartLeft + i * slotWidth
                             + (slotWidth - barWidth) / 2;
 
                     int y = chartBottom - barHeight;
@@ -222,7 +206,6 @@ public class VoterElectionResultsPanel extends JFrame implements ActionListener 
 
                     g2.setColor(darkBlue);
                     g2.setFont(new Font("Arial", Font.BOLD, 9));
-
                     g2.drawString(
                             String.valueOf(votes),
                             x,
@@ -230,28 +213,26 @@ public class VoterElectionResultsPanel extends JFrame implements ActionListener 
                     );
 
                     g2.setFont(new Font("Arial", Font.PLAIN, 8));
-
                     g2.drawString(
                             candidate[0],
                             x - 3,
                             chartBottom + 15
                     );
-
-                    index++;
                 }
+
+                g2.dispose();
             }
         };
 
         barChartPanel.setLayout(null);
         barChartPanel.setBackground(Color.WHITE);
-        barChartPanel.setBorder(new LineBorder(borderBlue, 1));
+        barChartPanel.setBorder(new LineBorder(borderBlue));
         barChartPanel.setBounds(20, 183, 390, 270);
         mainPanel.add(barChartPanel);
 
-        rankingPanel = new JPanel();
-        rankingPanel.setLayout(null);
+        rankingPanel = new JPanel(null);
         rankingPanel.setBackground(Color.WHITE);
-        rankingPanel.setBorder(new LineBorder(borderBlue, 1));
+        rankingPanel.setBorder(new LineBorder(borderBlue));
         rankingPanel.setBounds(420, 183, 405, 270);
         mainPanel.add(rankingPanel);
 
@@ -262,15 +243,10 @@ public class VoterElectionResultsPanel extends JFrame implements ActionListener 
         rankingPanel.add(rankingTitleLabel);
 
         String[] columns = {
-            "Rank",
-            "ID",
-            "Candidate",
-            "Party List",
-            "Votes"
+            "Rank", "ID", "Candidate", "Party List", "Votes"
         };
 
         rankingModel = new DefaultTableModel(columns, 0) {
-
             @Override
             public boolean isCellEditable(int row, int column) {
                 return false;
@@ -285,7 +261,6 @@ public class VoterElectionResultsPanel extends JFrame implements ActionListener 
         rankingTable.getTableHeader().setFont(
                 new Font("Arial", Font.BOLD, 10)
         );
-
         rankingTable.getTableHeader().setBackground(darkBlue);
         rankingTable.getTableHeader().setForeground(Color.WHITE);
 
@@ -318,6 +293,55 @@ public class VoterElectionResultsPanel extends JFrame implements ActionListener 
         mainPanel.add(backButton);
     }
 
+    private void loadPositions() {
+
+        positionComboBox.removeAllItems();
+
+        String sql =
+                "SELECT DISTINCT position_name "
+                + "FROM election_positions "
+                + "WHERE election_id = ? "
+                + "ORDER BY position_id";
+
+        try (Connection con = DBConnection.getConnection();
+             PreparedStatement pst = con.prepareStatement(sql)) {
+
+            pst.setInt(1, electionID);
+
+            try (ResultSet rs = pst.executeQuery()) {
+
+                while (rs.next()) {
+                    positionComboBox.addItem(
+                            rs.getString("position_name")
+                    );
+                }
+            }
+
+            if (positionComboBox.getItemCount() == 0) {
+                clearResults("No positions found for this election.");
+            }
+
+        } catch (SQLException ex) {
+
+            JOptionPane.showMessageDialog(
+                    this,
+                    "Unable to load election positions.\n" + ex.getMessage(),
+                    "Database Error",
+                    JOptionPane.ERROR_MESSAGE
+            );
+        }
+    }
+
+    private void clearResults(String message) {
+
+        candidateResults.clear();
+        rankingModel.setRowCount(0);
+        summaryVotesLabel.setText("0 votes");
+        leadingCandidateLabel.setText(message);
+        rankingTitleLabel.setText("CANDIDATE RANKINGS");
+        barChartPanel.repaint();
+    }
+
     private void loadResults() {
 
         candidateResults.clear();
@@ -338,6 +362,7 @@ public class VoterElectionResultsPanel extends JFrame implements ActionListener 
                 + "ON c.position_id = ep.position_id "
                 + "LEFT JOIN votes v "
                 + "ON c.candidate_id = v.candidate_id "
+                + "AND v.election_id = ep.election_id "
                 + "WHERE ep.position_name = ? AND ep.election_id = ? "
                 + "GROUP BY c.candidate_id, c.name, c.party, ep.position_name "
                 + "ORDER BY total_votes DESC, c.candidate_id ASC";
@@ -357,20 +382,11 @@ public class VoterElectionResultsPanel extends JFrame implements ActionListener 
 
                 while (rs.next()) {
 
-                    String candidateID =
-                            rs.getString("candidate_id");
-
-                    String candidateName =
-                            rs.getString("name");
-
-                    String party =
-                            rs.getString("party");
-
-                    String position =
-                            rs.getString("position_name");
-
-                    int votes =
-                            rs.getInt("total_votes");
+                    String candidateID = rs.getString("candidate_id");
+                    String candidateName = rs.getString("name");
+                    String party = rs.getString("party");
+                    String position = rs.getString("position_name");
+                    int votes = rs.getInt("total_votes");
 
                     totalPositionVotes += votes;
 
@@ -379,15 +395,13 @@ public class VoterElectionResultsPanel extends JFrame implements ActionListener 
                         leadingCandidate = candidateName;
                     }
 
-                    String[] candidate = {
+                    candidateResults.add(new String[]{
                         candidateID,
                         candidateName,
                         position,
                         party,
                         String.valueOf(votes)
-                    };
-
-                    candidateResults.add(candidate);
+                    });
 
                     rankingModel.addRow(new Object[]{
                         rank,
@@ -400,24 +414,17 @@ public class VoterElectionResultsPanel extends JFrame implements ActionListener 
                     rank++;
                 }
 
-                summaryVotesLabel.setText(
-                        totalPositionVotes + " votes"
-                );
+                summaryVotesLabel.setText(totalPositionVotes + " votes");
 
                 if (highestVotes > 0) {
-
                     leadingCandidateLabel.setText(
                             "Leading: " + leadingCandidate
                     );
-
                 } else if (candidateResults.isEmpty()) {
-
                     leadingCandidateLabel.setText(
                             "Leading candidate: None"
                     );
-
                 } else {
-
                     leadingCandidateLabel.setText(
                             "Leading candidate: No votes yet"
                     );
@@ -434,8 +441,7 @@ public class VoterElectionResultsPanel extends JFrame implements ActionListener 
 
             JOptionPane.showMessageDialog(
                     this,
-                    "Unable to load election results.\n"
-                    + ex.getMessage(),
+                    "Unable to load election results.\n" + ex.getMessage(),
                     "Database Error",
                     JOptionPane.ERROR_MESSAGE
             );
@@ -463,11 +469,6 @@ public class VoterElectionResultsPanel extends JFrame implements ActionListener 
             if (backAction != null) {
                 backAction.run();
             }
-
-            dispose();
         }
     }
 }
-
-
-

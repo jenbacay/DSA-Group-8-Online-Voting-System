@@ -1,39 +1,54 @@
 package GUI;
 
 import Database.DBConnection;
-import javax.swing.*;
-import javax.swing.border.EmptyBorder;
-import javax.swing.border.LineBorder;
-import java.awt.*;
-import java.awt.event.*;
-import java.sql.*;
-import java.util.ArrayList;
+import java.awt.Color;
+import java.awt.Font;
+import java.awt.event.ActionEvent;
+import java.awt.event.ActionListener;
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Timestamp;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.Period;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
+import javax.swing.*;
+import javax.swing.border.LineBorder;
 
 public class VotingConfirmation extends JFrame implements ActionListener {
 
-    private JLabel titleLabel, subtitleLabel, successLabel, messageLabel, 
-                  nameLabel, idLabel, dateLabel, nameValue, idValue, candidatesLabel;
-    private JPanel mainPanel, headerPanel, checkPanel, voterPanel, circle;
-    private JTextArea candidatesArea;
-    private JScrollPane candidateScrollPane;
-    private JButton confirmButton;
-
-    private Color green = new Color(24, 165, 100);
-    private Color blue = new Color(18, 130, 220);
-    private Color darkBlue = new Color(15, 61, 120);
-    private Color lightBlue = new Color(225, 242, 255);
-    private Color borderColor = new Color(190, 215, 240);
-
     private String voterName;
     private String voterID;
-    private String electionName;
     private int electionID;
+    private String electionName;
 
     private List<String> candidateIDs;
     private List<String> selectedCandidates;
+
+    private Runnable completionAction;
+
+    private JPanel mainPanel;
+    private JPanel headerPanel;
+    private JPanel candidatePanel;
+
+    private JLabel titleLabel;
+    private JLabel electionLabel;
+    private JLabel voterLabel;
+    private JLabel instructionLabel;
+
+    private JButton confirmButton;
+    private JButton cancelButton;
+
+    private Color darkBlue = new Color(15, 61, 120);
+    private Color blue = new Color(18, 130, 220);
+    private Color lightBlue = new Color(225, 242, 255);
+    private Color backgroundColor = new Color(240, 246, 252);
 
     public VotingConfirmation(
             String voterName,
@@ -41,372 +56,121 @@ public class VotingConfirmation extends JFrame implements ActionListener {
             int electionID,
             String electionName,
             List<String> candidateIDs,
-            List<String> selectedCandidates) {
+            List<String> selectedCandidates,
+            Runnable completionAction) {
 
         this.voterName = voterName;
         this.voterID = voterID;
         this.electionID = electionID;
         this.electionName = electionName;
+        this.candidateIDs = candidateIDs;
+        this.selectedCandidates = selectedCandidates;
+        this.completionAction = completionAction;
 
-        this.candidateIDs = candidateIDs == null
-                ? new ArrayList<>()
-                : new ArrayList<>(candidateIDs);
-
-        this.selectedCandidates = selectedCandidates == null
-                ? new ArrayList<>()
-                : new ArrayList<>(selectedCandidates);
-
-        setTitle("Online Voting System - Vote Confirmation");
+        setTitle("Confirm Your Vote");
         setSize(670, 650);
-        setLayout(null);
         setLocationRelativeTo(null);
         setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
         setResizable(false);
 
-        getContentPane().setBackground(lightBlue);
+        mainPanel = new JPanel(null);
+        mainPanel.setBackground(backgroundColor);
 
-        mainPanel = new JPanel();
-        mainPanel.setLayout(null);
-        mainPanel.setBackground(Color.WHITE);
-        mainPanel.setBorder(new LineBorder(borderColor, 1));
-        mainPanel.setBounds(10, 10, 634, 590);
-        add(mainPanel);
+        headerPanel = new JPanel(null);
+        headerPanel.setBackground(darkBlue);
+        headerPanel.setBounds(0, 0, 670, 115);
 
-        headerPanel = new JPanel();
-        headerPanel.setLayout(null);
-        headerPanel.setBackground(Color.WHITE);
-        headerPanel.setBounds(20, 10, 594, 65);
-        mainPanel.add(headerPanel);
-
-        titleLabel = new JLabel("ONLINE VOTING SYSTEM");
+        titleLabel = new JLabel("VOTING CONFIRMATION");
         titleLabel.setFont(new Font("Arial", Font.BOLD, 24));
-        titleLabel.setForeground(darkBlue);
-        titleLabel.setHorizontalAlignment(SwingConstants.CENTER);
-        titleLabel.setBounds(10, 0, 574, 35);
+        titleLabel.setForeground(Color.WHITE);
+        titleLabel.setBounds(30, 20, 600, 35);
         headerPanel.add(titleLabel);
 
-        subtitleLabel = new JLabel("VOTE CONFIRMATION");
-        subtitleLabel.setFont(new Font("Arial", Font.BOLD, 15));
-        subtitleLabel.setForeground(blue);
-        subtitleLabel.setHorizontalAlignment(SwingConstants.CENTER);
-        subtitleLabel.setBounds(10, 35, 574, 25);
-        headerPanel.add(subtitleLabel);
+        electionLabel = new JLabel("Election: " + electionName);
+        electionLabel.setFont(new Font("Arial", Font.PLAIN, 15));
+        electionLabel.setForeground(Color.WHITE);
+        electionLabel.setBounds(30, 62, 600, 25);
+        headerPanel.add(electionLabel);
 
-        checkPanel = new JPanel();
-        checkPanel.setLayout(null);
-        checkPanel.setBackground(Color.WHITE);
-        checkPanel.setBounds(250, 75, 120, 100);
-        mainPanel.add(checkPanel);
-
-        circle = new JPanel() {
-            @Override
-            protected void paintComponent(Graphics g) {
-                super.paintComponent(g);
-
-                Graphics2D g2 = (Graphics2D) g.create();
-
-                g2.setRenderingHint(
-                    RenderingHints.KEY_ANTIALIASING,
-                    RenderingHints.VALUE_ANTIALIAS_ON
-                );
-
-                g2.setColor(green);
-                g2.fillOval(10, 5, 95, 95);
-
-                g2.setColor(Color.WHITE);
-                g2.setStroke(new BasicStroke(
-                    7,
-                    BasicStroke.CAP_ROUND,
-                    BasicStroke.JOIN_ROUND
-                ));
-
-                int[] x = {35, 52, 82};
-                int[] y = {53, 70, 36};
-
-                g2.drawPolyline(x, y, 3);
-                g2.dispose();
-            }
-        };
-
-        circle.setOpaque(false);
-        circle.setBounds(0, 0, 120, 105);
-        checkPanel.add(circle);
-
-        successLabel = new JLabel("Review Your Selections");
-        successLabel.setFont(new Font("Arial", Font.BOLD, 23));
-        successLabel.setForeground(green);
-        successLabel.setHorizontalAlignment(SwingConstants.CENTER);
-        successLabel.setBounds(30, 175, 574, 30);
-        mainPanel.add(successLabel);
-
-        messageLabel = new JLabel(
-            "Please review your selected candidates before confirming."
+        voterLabel = new JLabel(
+                "Voter: " + voterName + " | Voter ID: " + voterID
         );
-        messageLabel.setFont(new Font("Arial", Font.PLAIN, 12));
-        messageLabel.setForeground(Color.GRAY);
-        messageLabel.setHorizontalAlignment(SwingConstants.CENTER);
-        messageLabel.setBounds(30, 205, 574, 25);
-        mainPanel.add(messageLabel);
+        voterLabel.setFont(new Font("Arial", Font.BOLD, 14));
+        voterLabel.setForeground(darkBlue);
+        voterLabel.setBounds(30, 130, 600, 25);
 
-        voterPanel = new JPanel();
-        voterPanel.setLayout(null);
-        voterPanel.setBackground(lightBlue);
-        voterPanel.setBorder(new EmptyBorder(10, 10, 10, 10));
-        voterPanel.setBounds(30, 240, 574, 90);
-        mainPanel.add(voterPanel);
-
-        nameLabel = new JLabel("Voter Name:");
-        nameLabel.setFont(new Font("Arial", Font.BOLD, 13));
-        nameLabel.setForeground(darkBlue);
-        nameLabel.setBounds(15, 10, 110, 20);
-        voterPanel.add(nameLabel);
-
-        nameValue = new JLabel(voterName);
-        nameValue.setFont(new Font("Arial", Font.PLAIN, 13));
-        nameValue.setForeground(darkBlue);
-        nameValue.setBounds(130, 10, 410, 20);
-        voterPanel.add(nameValue);
-
-        idLabel = new JLabel("Voter ID:");
-        idLabel.setFont(new Font("Arial", Font.BOLD, 13));
-        idLabel.setForeground(darkBlue);
-        idLabel.setBounds(15, 38, 110, 20);
-        voterPanel.add(idLabel);
-
-        idValue = new JLabel(voterID);
-        idValue.setFont(new Font("Arial", Font.PLAIN, 13));
-        idValue.setForeground(darkBlue);
-        idValue.setBounds(130, 38, 410, 20);
-        voterPanel.add(idValue);
-
-        candidatesLabel = new JLabel(
-            "YOUR SELECTED CANDIDATES - " + electionName
+        instructionLabel = new JLabel(
+                "Please review your selected candidates before confirming."
         );
-        candidatesLabel.setFont(new Font("Arial", Font.BOLD, 14));
-        candidatesLabel.setForeground(darkBlue);
-        candidatesLabel.setBounds(30, 340, 574, 25);
-        mainPanel.add(candidatesLabel);
+        instructionLabel.setFont(new Font("Arial", Font.PLAIN, 13));
+        instructionLabel.setForeground(new Color(80, 80, 80));
+        instructionLabel.setBounds(30, 165, 600, 25);
 
-        candidatesArea = new JTextArea();
-        candidatesArea.setFont(new Font("Arial", Font.PLAIN, 13));
-        candidatesArea.setForeground(darkBlue);
-        candidatesArea.setBackground(new Color(242, 249, 253));
-        candidatesArea.setEditable(false);
-        candidatesArea.setLineWrap(true);
-        candidatesArea.setWrapStyleWord(true);
-        candidatesArea.setBorder(new EmptyBorder(10, 12, 10, 12));
+        candidatePanel = new JPanel(null);
+        candidatePanel.setBackground(Color.WHITE);
+        candidatePanel.setBorder(
+                new LineBorder(new Color(210, 220, 230), 1)
+        );
 
-        for (String candidate : this.selectedCandidates) {
-            candidatesArea.append(candidate + "\n\n");
+        int y = 15;
+
+        for (int i = 0; i < selectedCandidates.size(); i++) {
+
+            JLabel candidateLabel = new JLabel(
+                    (i + 1) + ". " + selectedCandidates.get(i)
+            );
+
+            candidateLabel.setFont(new Font("Arial", Font.PLAIN, 14));
+            candidateLabel.setForeground(darkBlue);
+            candidateLabel.setBounds(20, y, 570, 30);
+
+            candidatePanel.add(candidateLabel);
+            y += 40;
         }
 
-        candidateScrollPane = new JScrollPane(candidatesArea);
-        candidateScrollPane.setBorder(new LineBorder(borderColor));
-        candidateScrollPane.setVerticalScrollBarPolicy(
-            JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED
+        candidatePanel.setPreferredSize(
+                new java.awt.Dimension(590, Math.max(y + 15, 80))
         );
-        candidateScrollPane.setHorizontalScrollBarPolicy(
-            JScrollPane.HORIZONTAL_SCROLLBAR_NEVER
-        );
-        candidateScrollPane.setBounds(30, 370, 574, 110);
-        mainPanel.add(candidateScrollPane);
 
-        dateLabel = new JLabel(
-            "Your votes will be final after confirmation."
+        JScrollPane scrollPane = new JScrollPane(candidatePanel);
+        scrollPane.setBounds(30, 205, 595, 330);
+        scrollPane.setBorder(
+                new LineBorder(new Color(210, 220, 230), 1)
         );
-        dateLabel.setFont(new Font("Arial", Font.PLAIN, 11));
-        dateLabel.setForeground(Color.GRAY);
-        dateLabel.setBounds(30, 490, 574, 20);
-        mainPanel.add(dateLabel);
+        scrollPane.getVerticalScrollBar().setUnitIncrement(15);
 
-        confirmButton = new JButton("CONFIRM");
-        confirmButton.setFont(new Font("Arial", Font.BOLD, 15));
-        confirmButton.setForeground(Color.WHITE);
+        confirmButton = new JButton("CONFIRM VOTE");
+        confirmButton.setBounds(335, 560, 145, 40);
         confirmButton.setBackground(blue);
+        confirmButton.setForeground(Color.WHITE);
+        confirmButton.setFont(new Font("Arial", Font.BOLD, 13));
         confirmButton.setFocusPainted(false);
         confirmButton.setBorderPainted(false);
-        confirmButton.setCursor(new Cursor(Cursor.HAND_CURSOR));
-        confirmButton.setBounds(205, 525, 220, 42);
-        mainPanel.add(confirmButton);
-
+        confirmButton.setCursor(
+                new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR)
+        );
         confirmButton.addActionListener(this);
 
-        if (this.candidateIDs.isEmpty() ||
-            this.candidateIDs.size() != this.selectedCandidates.size()) {
-            confirmButton.setEnabled(false);
-            JOptionPane.showMessageDialog(
-                this,
-                "Invalid candidate selections.",
-                "Voting Error",
-                JOptionPane.WARNING_MESSAGE
-            );
-        }
-    }
+        cancelButton = new JButton("CANCEL");
+        cancelButton.setBounds(490, 560, 135, 40);
+        cancelButton.setBackground(new Color(230, 235, 240));
+        cancelButton.setForeground(darkBlue);
+        cancelButton.setFont(new Font("Arial", Font.BOLD, 13));
+        cancelButton.setFocusPainted(false);
+        cancelButton.setBorderPainted(false);
+        cancelButton.setCursor(
+                new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR)
+        );
+        cancelButton.addActionListener(this);
 
-    private boolean saveVotes() {
+        mainPanel.add(headerPanel);
+        mainPanel.add(voterLabel);
+        mainPanel.add(instructionLabel);
+        mainPanel.add(scrollPane);
+        mainPanel.add(confirmButton);
+        mainPanel.add(cancelButton);
 
-        if (candidateIDs.isEmpty()) {
-            JOptionPane.showMessageDialog(
-                this,
-                "No candidate selections were found.",
-                "Invalid Selections",
-                JOptionPane.WARNING_MESSAGE
-            );
-            return false;
-        }
-
-        String electionSQL =
-            "SELECT status FROM elections " +
-            "WHERE election_id = ? FOR UPDATE";
-
-        String duplicateSQL =
-            "SELECT COUNT(*) FROM voter_election_status " +
-            "WHERE voter_id = ? AND election_id = ?";
-
-        String candidateSQL =
-            "SELECT COUNT(*) FROM candidates c " +
-            "INNER JOIN election_positions ep " +
-            "ON c.position_id = ep.position_id " +
-            "WHERE c.candidate_id = ? AND ep.election_id = ?";
-
-        String insertVoteSQL =
-            "INSERT INTO votes " +
-            "(voter_id, election_id, candidate_id, `timestamp`) " +
-            "VALUES (?, ?, ?, CURRENT_TIMESTAMP)";
-
-        String insertStatusSQL =
-            "INSERT INTO voter_election_status " +
-            "(voter_id, election_id, voted_at) " +
-            "VALUES (?, ?, CURRENT_TIMESTAMP)";
-
-        try (Connection con = DBConnection.getConnection()) {
-
-            if (con == null) {
-                throw new SQLException("Database connection failed.");
-            }
-
-            con.setAutoCommit(false);
-
-            try {
-
-                try (PreparedStatement ps =
-                        con.prepareStatement(electionSQL)) {
-
-                    ps.setInt(1, electionID);
-
-                    try (ResultSet rs = ps.executeQuery()) {
-
-                        if (!rs.next()) {
-                            throw new SQLException(
-                                "The selected election does not exist."
-                            );
-                        }
-
-                        String status = rs.getString("status");
-
-                        if (status == null ||
-                            !(status.equalsIgnoreCase("ONGOING") ||
-                              status.equalsIgnoreCase("OPEN"))) {
-
-                            throw new SQLException(
-                                "This election is no longer open for voting."
-                            );
-                        }
-                    }
-                }
-
-                try (PreparedStatement ps =
-                        con.prepareStatement(duplicateSQL)) {
-
-                    ps.setString(1, voterID);
-                    ps.setInt(2, electionID);
-
-                    try (ResultSet rs = ps.executeQuery()) {
-
-                        if (rs.next() && rs.getInt(1) > 0) {
-                            throw new SQLException(
-                                "You have already voted in this election."
-                            );
-                        }
-                    }
-                }
-
-                Set<String> uniqueIDs = new HashSet<>(candidateIDs);
-
-                if (uniqueIDs.size() != candidateIDs.size()) {
-                    throw new SQLException(
-                        "Duplicate candidate selections were detected."
-                    );
-                }
-
-                try (PreparedStatement ps =
-                        con.prepareStatement(candidateSQL)) {
-
-                    for (String candidateID : candidateIDs) {
-
-                        ps.setString(1, candidateID);
-                        ps.setInt(2, electionID);
-
-                        try (ResultSet rs = ps.executeQuery()) {
-
-                            if (!rs.next() || rs.getInt(1) != 1) {
-                                throw new SQLException(
-                                    "Candidate " + candidateID +
-                                    " does not belong to this election."
-                                );
-                            }
-                        }
-                    }
-                }
-
-                try (PreparedStatement ps =
-                        con.prepareStatement(insertVoteSQL)) {
-
-                    for (String candidateID : candidateIDs) {
-
-                        ps.setString(1, voterID);
-                        ps.setInt(2, electionID);
-                        ps.setString(3, candidateID);
-
-                        ps.addBatch();
-                    }
-
-                    ps.executeBatch();
-                }
-
-                try (PreparedStatement ps =
-                        con.prepareStatement(insertStatusSQL)) {
-
-                    ps.setString(1, voterID);
-                    ps.setInt(2, electionID);
-
-                    ps.executeUpdate();
-                }
-
-                con.commit();
-                return true;
-
-            } catch (SQLException ex) {
-
-                con.rollback();
-                throw ex;
-
-            } finally {
-
-                con.setAutoCommit(true);
-            }
-
-        } catch (SQLException ex) {
-
-            JOptionPane.showMessageDialog(
-                this,
-                ex.getMessage(),
-                "Voting Error",
-                JOptionPane.ERROR_MESSAGE
-            );
-
-            return false;
-        }
+        add(mainPanel);
     }
 
     @Override
@@ -414,52 +178,435 @@ public class VotingConfirmation extends JFrame implements ActionListener {
 
         if (e.getSource() == confirmButton) {
 
+            if (candidateIDs == null || candidateIDs.isEmpty()) {
+
+                JOptionPane.showMessageDialog(
+                        this,
+                        "No candidates were selected.",
+                        "Invalid Vote",
+                        JOptionPane.WARNING_MESSAGE
+                );
+
+                return;
+            }
+
             int choice = JOptionPane.showConfirmDialog(
-                this,
-                "Are you sure you want to submit your votes? " +
-                "You cannot vote again in this election.",
-                "Confirm Votes",
-                JOptionPane.YES_NO_OPTION,
-                JOptionPane.WARNING_MESSAGE
+                    this,
+                    "Are you sure you want to submit your vote?\n"
+                    + "You cannot change it after confirmation.",
+                    "Confirm Vote",
+                    JOptionPane.YES_NO_OPTION,
+                    JOptionPane.QUESTION_MESSAGE
             );
 
             if (choice == JOptionPane.YES_OPTION) {
+                saveVotes();
+            }
 
-                confirmButton.setEnabled(false);
+        } else if (e.getSource() == cancelButton) {
+            dispose();
+        }
+    }
 
-                if (saveVotes()) {
+    private void saveVotes() {
 
-                    successLabel.setText(
-                        "Votes Successfully Submitted!"
-                    );
+        Connection con = null;
 
-                    messageLabel.setText(
-                        "Your votes have been saved successfully."
-                    );
+        confirmButton.setEnabled(false);
 
-                    dateLabel.setText(
-                        "Your vote has been recorded in the database."
-                    );
+        try {
+
+            con = DBConnection.getConnection();
+
+            if (con == null) {
+                throw new SQLException("Database connection failed.");
+            }
+
+            con.setAutoCommit(false);
+
+            String electionQuery =
+                    "SELECT status, election_type, start_datetime, end_datetime "
+                    + "FROM elections WHERE election_id = ? FOR UPDATE";
+
+            String electionType;
+            Timestamp startTimestamp;
+            Timestamp endTimestamp;
+
+            try (PreparedStatement pst =
+                    con.prepareStatement(electionQuery)) {
+
+                pst.setInt(1, electionID);
+
+                try (ResultSet rs = pst.executeQuery()) {
+
+                    if (!rs.next()) {
+
+                        con.rollback();
+
+                        JOptionPane.showMessageDialog(
+                                this,
+                                "The selected election could not be found.",
+                                "Election Not Found",
+                                JOptionPane.ERROR_MESSAGE
+                        );
+
+                        return;
+                    }
+
+                    String status = rs.getString("status");
+
+                    electionType = rs.getString("election_type");
+                    startTimestamp = rs.getTimestamp("start_datetime");
+                    endTimestamp = rs.getTimestamp("end_datetime");
+
+                    LocalDateTime now = LocalDateTime.now();
+
+                    boolean isOpen =
+                            "ONGOING".equalsIgnoreCase(status)
+                            && startTimestamp != null
+                            && endTimestamp != null
+                            && !now.isBefore(
+                                    startTimestamp.toLocalDateTime()
+                            )
+                            && now.isBefore(
+                                    endTimestamp.toLocalDateTime()
+                            );
+
+                    if (!isOpen) {
+
+                        con.rollback();
+
+                        JOptionPane.showMessageDialog(
+                                this,
+                                "This election is no longer open for voting.",
+                                "Voting Closed",
+                                JOptionPane.WARNING_MESSAGE
+                        );
+
+                        return;
+                    }
+                }
+            }
+
+            if (electionType == null || startTimestamp == null) {
+
+                con.rollback();
+
+                JOptionPane.showMessageDialog(
+                        this,
+                        "Election eligibility information is incomplete.",
+                        "Eligibility Error",
+                        JOptionPane.ERROR_MESSAGE
+                );
+
+                return;
+            }
+
+            String voterQuery =
+                    "SELECT birthdate FROM voters "
+                    + "WHERE voter_id = ? FOR UPDATE";
+
+            try (PreparedStatement pst =
+                    con.prepareStatement(voterQuery)) {
+
+                pst.setString(1, voterID);
+
+                try (ResultSet rs = pst.executeQuery()) {
+
+                    if (!rs.next()) {
+
+                        con.rollback();
+
+                        JOptionPane.showMessageDialog(
+                                this,
+                                "Voter record could not be found.",
+                                "Voter Not Found",
+                                JOptionPane.ERROR_MESSAGE
+                        );
+
+                        return;
+                    }
+
+                    java.sql.Date birthdate = rs.getDate("birthdate");
+
+                    if (birthdate == null) {
+
+                        con.rollback();
+
+                        JOptionPane.showMessageDialog(
+                                this,
+                                "Your birthdate is not registered. "
+                                + "Please contact the election administrator.",
+                                "Eligibility Error",
+                                JOptionPane.WARNING_MESSAGE
+                        );
+
+                        return;
+                    }
+
+                    LocalDate birthDate = birthdate.toLocalDate();
+
+                    LocalDate electionDate =
+                            startTimestamp.toLocalDateTime().toLocalDate();
+
+                    if (birthDate.isAfter(electionDate)) {
+
+                        con.rollback();
+
+                        JOptionPane.showMessageDialog(
+                                this,
+                                "Your registered birthdate is invalid.",
+                                "Eligibility Error",
+                                JOptionPane.WARNING_MESSAGE
+                        );
+
+                        return;
+                    }
+
+                    int age = Period.between(
+                            birthDate,
+                            electionDate
+                    ).getYears();
+
+                    String type = electionType.trim().toUpperCase();
+
+                    boolean eligible = false;
+
+                    if (type.contains("SK")) {
+
+                        eligible = age >= 15 && age <= 30;
+
+                    } else if (type.contains("BARANGAY")
+                            || type.contains("LOCAL")
+                            || type.contains("NATIONAL")) {
+
+                        eligible = age >= 18;
+                    }
+
+                    if (!eligible) {
+
+                        con.rollback();
+
+                        String message;
+
+                        if (type.contains("SK")) {
+
+                            message = "You are not eligible for this SK election. "
+                                    + "The required age is 15 to 30 years old "
+                                    + "on the election start date.";
+
+                        } else if (type.contains("BARANGAY")
+                                || type.contains("LOCAL")
+                                || type.contains("NATIONAL")) {
+
+                            message = "You are not eligible for this election. "
+                                    + "You must be at least 18 years old "
+                                    + "on the election start date.";
+
+                        } else {
+
+                            message = "The election type could not be verified.";
+                        }
+
+                        JOptionPane.showMessageDialog(
+                                this,
+                                message,
+                                "Voting Eligibility",
+                                JOptionPane.WARNING_MESSAGE
+                        );
+
+                        return;
+                    }
+                }
+            }
+
+            String duplicateQuery =
+                    "SELECT COUNT(*) FROM voter_election_status "
+                    + "WHERE voter_id = ? AND election_id = ?";
+
+            try (PreparedStatement pst =
+                    con.prepareStatement(duplicateQuery)) {
+
+                pst.setString(1, voterID);
+                pst.setInt(2, electionID);
+
+                try (ResultSet rs = pst.executeQuery()) {
+
+                    if (rs.next() && rs.getInt(1) > 0) {
+
+                        con.rollback();
+
+                        JOptionPane.showMessageDialog(
+                                this,
+                                "You have already voted in this election.",
+                                "Already Voted",
+                                JOptionPane.WARNING_MESSAGE
+                        );
+
+                        return;
+                    }
+                }
+            }
+
+            Set<String> uniqueCandidates = new HashSet<>();
+            Map<Integer, Integer> positionCounts = new HashMap<>();
+
+            String candidateQuery =
+                    "SELECT ep.position_id, ep.max_selections "
+                    + "FROM candidates c "
+                    + "INNER JOIN election_positions ep "
+                    + "ON c.position_id = ep.position_id "
+                    + "WHERE c.candidate_id = ? AND ep.election_id = ?";
+
+            for (String candidateID : candidateIDs) {
+
+                if (candidateID == null
+                        || !uniqueCandidates.add(candidateID)) {
+
+                    con.rollback();
 
                     JOptionPane.showMessageDialog(
-                        this,
-                        "Your votes have been submitted successfully!",
-                        "Voting Successful",
-                        JOptionPane.INFORMATION_MESSAGE
+                            this,
+                            "Duplicate or invalid candidate selection detected.",
+                            "Invalid Vote",
+                            JOptionPane.ERROR_MESSAGE
                     );
 
-                    VoterDashboard dashboard =
-                        new VoterDashboard(voterName, voterID);
+                    return;
+                }
 
-                    dashboard.setVisible(true);
-                    dispose();
+                try (PreparedStatement pst =
+                        con.prepareStatement(candidateQuery)) {
 
-                } else {
-                    confirmButton.setEnabled(true);
+                    pst.setString(1, candidateID);
+                    pst.setInt(2, electionID);
+
+                    try (ResultSet rs = pst.executeQuery()) {
+
+                        if (!rs.next()) {
+
+                            con.rollback();
+
+                            JOptionPane.showMessageDialog(
+                                    this,
+                                    "One or more selected candidates "
+                                    + "do not belong to this election.",
+                                    "Invalid Candidate",
+                                    JOptionPane.ERROR_MESSAGE
+                            );
+
+                            return;
+                        }
+
+                        int positionID = rs.getInt("position_id");
+                        int maxSelections = rs.getInt("max_selections");
+
+                        int selectedCount =
+                                positionCounts.getOrDefault(positionID, 0) + 1;
+
+                        if (selectedCount > maxSelections) {
+
+                            con.rollback();
+
+                            JOptionPane.showMessageDialog(
+                                    this,
+                                    "You exceeded the maximum number of "
+                                    + "candidates allowed for a position.",
+                                    "Selection Limit",
+                                    JOptionPane.WARNING_MESSAGE
+                            );
+
+                            return;
+                        }
+
+                        positionCounts.put(positionID, selectedCount);
+                    }
+                }
+            }
+
+            String insertVote =
+                    "INSERT INTO votes "
+                    + "(voter_id, election_id, candidate_id, timestamp) "
+                    + "VALUES (?, ?, ?, CURRENT_TIMESTAMP)";
+
+            try (PreparedStatement pst =
+                    con.prepareStatement(insertVote)) {
+
+                for (String candidateID : candidateIDs) {
+
+                    pst.setString(1, voterID);
+                    pst.setInt(2, electionID);
+                    pst.setString(3, candidateID);
+
+                    pst.addBatch();
+                }
+
+                pst.executeBatch();
+            }
+
+            String insertStatus =
+                    "INSERT INTO voter_election_status "
+                    + "(voter_id, election_id, voted_at) "
+                    + "VALUES (?, ?, CURRENT_TIMESTAMP)";
+
+            try (PreparedStatement pst =
+                    con.prepareStatement(insertStatus)) {
+
+                pst.setString(1, voterID);
+                pst.setInt(2, electionID);
+
+                pst.executeUpdate();
+            }
+
+            con.commit();
+
+            JOptionPane.showMessageDialog(
+                    this,
+                    "Your vote has been successfully submitted!",
+                    "Vote Submitted",
+                    JOptionPane.INFORMATION_MESSAGE
+            );
+
+            dispose();
+
+            if (completionAction != null) {
+                completionAction.run();
+            }
+
+        } catch (SQLException ex) {
+
+            if (con != null) {
+                try {
+                    con.rollback();
+                } catch (SQLException rollbackEx) {
+                    rollbackEx.printStackTrace();
+                }
+            }
+
+            JOptionPane.showMessageDialog(
+                    this,
+                    "An error occurred while submitting your vote:\n"
+                    + ex.getMessage(),
+                    "Database Error",
+                    JOptionPane.ERROR_MESSAGE
+            );
+
+            ex.printStackTrace();
+
+            confirmButton.setEnabled(true);
+
+        } finally {
+
+            if (con != null) {
+
+                try {
+                    con.setAutoCommit(true);
+                    con.close();
+
+                } catch (SQLException ex) {
+                    ex.printStackTrace();
                 }
             }
         }
     }
 }
-
-
