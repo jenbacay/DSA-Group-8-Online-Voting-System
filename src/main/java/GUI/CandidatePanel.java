@@ -209,16 +209,23 @@ public class CandidatePanel extends JPanel implements ActionListener {
 
         int id;
         String name;
+        String type;
 
-        public ElectionItem(int id, String name) {
+        public ElectionItem(int id, String name, String type) {
 
             this.id = id;
             this.name = name;
+            this.type = type;
         }
 
         @Override
         public String toString() {
-            return name;
+
+            if (id == -1) {
+                return name;
+            }
+
+            return name + " (" + type + ")";
         }
     }
 
@@ -272,9 +279,9 @@ public class CandidatePanel extends JPanel implements ActionListener {
         electionComboBox.removeAllItems();
 
         electionComboBox.addItem(
-                new ElectionItem(-1, "Select Election"));
+                new ElectionItem(-1, "Select Election", ""));
 
-        String sql = "SELECT election_id, election_name "
+        String sql = "SELECT election_id, election_name, election_type "
                    + "FROM elections "
                    + "ORDER BY election_id DESC";
 
@@ -287,7 +294,8 @@ public class CandidatePanel extends JPanel implements ActionListener {
                 electionComboBox.addItem(
                         new ElectionItem(
                                 rs.getInt("election_id"),
-                                rs.getString("election_name")
+                                rs.getString("election_name"),
+                                rs.getString("election_type")
                         )
                 );
             }
@@ -378,10 +386,16 @@ public class CandidatePanel extends JPanel implements ActionListener {
 
                 String candidateID = rs.getString("candidate_id");
 
-                int number = Integer.parseInt(
-                        candidateID.substring(1));
+                try {
 
-                usedIDs.add(number);
+                    int number = Integer.parseInt(
+                            candidateID.substring(1));
+
+                    usedIDs.add(number);
+
+                } catch (NumberFormatException e) {
+                    continue;
+                }
             }
         }
 
