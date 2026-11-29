@@ -11,6 +11,7 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Timestamp;
 import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import javax.swing.*;
 import javax.swing.border.LineBorder;
 import javax.swing.table.DefaultTableModel;
@@ -21,16 +22,20 @@ public class ElectionManagementPanel extends JPanel implements ActionListener {
     private JTextField nameField, startField, endField;
     private JComboBox<String> typeComboBox;
     private JTextArea descriptionArea;
-    private JButton addButton, updateButton, deleteButton, clearButton;
-    private JButton startButton, endButton;
+    private JButton addButton, updateButton, deleteButton, clearButton, startButton, endButton;
     private JTable electionTable;
     private DefaultTableModel tableModel;
     private Integer selectedElectionId = null;
+
     private final Color darkBlue = new Color(20, 55, 85);
     private final Color backgroundColor = new Color(240, 246, 252);
     private final Color buttonColor = new Color(220, 233, 245);
 
+    private final DateTimeFormatter dateFormatter =
+            DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
+
     public ElectionManagementPanel() {
+
         setLayout(null);
         setBackground(backgroundColor);
 
@@ -54,8 +59,11 @@ public class ElectionManagementPanel extends JPanel implements ActionListener {
 
         typeComboBox = new JComboBox<>(new String[]{
             "SK",
-            "Barangay"
+            "Barangay",
+            "Local",
+            "National"
         });
+
         typeComboBox.setFont(new Font("Arial", Font.PLAIN, 13));
         typeComboBox.setBounds(465, 72, 210, 30);
         add(typeComboBox);
@@ -152,10 +160,13 @@ public class ElectionManagementPanel extends JPanel implements ActionListener {
         add(scrollPane);
 
         electionTable.getSelectionModel().addListSelectionListener(e -> {
+
             if (!e.getValueIsAdjusting()) {
+
                 int row = electionTable.getSelectedRow();
 
                 if (row >= 0) {
+
                     int modelRow = electionTable.convertRowIndexToModel(row);
 
                     selectedElectionId = Integer.parseInt(
@@ -170,66 +181,82 @@ public class ElectionManagementPanel extends JPanel implements ActionListener {
     }
 
     private JLabel createLabel(String text) {
+
         JLabel label = new JLabel(text);
         label.setFont(new Font("Arial", Font.BOLD, 12));
         label.setForeground(darkBlue);
+
         return label;
     }
 
     private JTextField createTextField() {
+
         JTextField field = new JTextField();
         field.setFont(new Font("Arial", Font.PLAIN, 13));
         field.setBorder(new LineBorder(new Color(190, 205, 220)));
+
         return field;
     }
 
     private JButton createButton(String text) {
+
         JButton button = new JButton(text);
         button.setFont(new Font("Arial", Font.BOLD, 12));
         button.setBackground(buttonColor);
         button.setForeground(darkBlue);
         button.setFocusPainted(false);
+
         return button;
     }
 
     private boolean validateElection() {
+
         String name = nameField.getText().trim();
         String start = startField.getText().trim();
         String end = endField.getText().trim();
 
         if (name.isEmpty() || start.isEmpty() || end.isEmpty()) {
+
             JOptionPane.showMessageDialog(
                     this,
                     "Please complete the election name and date fields.");
+
             return false;
         }
 
         if (name.length() > 100) {
+
             JOptionPane.showMessageDialog(
                     this,
                     "Election name must not exceed 100 characters.");
+
             return false;
         }
 
         try {
+
             LocalDateTime startDate =
-                    LocalDateTime.parse(start.replace(" ", "T"));
+                    LocalDateTime.parse(start, dateFormatter);
 
             LocalDateTime endDate =
-                    LocalDateTime.parse(end.replace(" ", "T"));
+                    LocalDateTime.parse(end, dateFormatter);
 
             if (!endDate.isAfter(startDate)) {
+
                 JOptionPane.showMessageDialog(
                         this,
                         "End date must be later than start date.");
+
                 return false;
             }
 
         } catch (Exception e) {
+
             JOptionPane.showMessageDialog(
                     this,
                     "Invalid date format.\n"
                     + "Please use: yyyy-MM-dd HH:mm:ss");
+
             return false;
         }
 
@@ -237,10 +264,39 @@ public class ElectionManagementPanel extends JPanel implements ActionListener {
     }
 
     private Timestamp getTimestamp(String value) {
+
         LocalDateTime dateTime =
-                LocalDateTime.parse(value.trim().replace(" ", "T"));
+                LocalDateTime.parse(value.trim(), dateFormatter);
 
         return Timestamp.valueOf(dateTime);
+    }
+
+    private int getNextElectionID(Connection con) throws SQLException {
+
+        String sql = "SELECT election_id FROM elections "
+                + "ORDER BY election_id ASC";
+
+        int nextID = 1;
+
+        try (PreparedStatement pst = con.prepareStatement(sql);
+             ResultSet rs = pst.executeQuery()) {
+
+            while (rs.next()) {
+
+                int currentID = rs.getInt("election_id");
+
+                if (currentID == nextID) {
+
+                    nextID++;
+
+                } else if (currentID > nextID) {
+
+                    break;
+                }
+            }
+        }
+
+        return nextID;
     }
 
     private void insertDefaultPositions(
@@ -255,6 +311,7 @@ public class ElectionManagementPanel extends JPanel implements ActionListener {
         String[][] positions;
 
         if (electionType.equalsIgnoreCase("SK")) {
+
             positions = new String[][]{
                 {"SK Chairperson", "1"},
                 {"SK Kagawad", "7"},
@@ -263,20 +320,47 @@ public class ElectionManagementPanel extends JPanel implements ActionListener {
             };
 
         } else if (electionType.equalsIgnoreCase("Barangay")) {
+
             positions = new String[][]{
                 {"Punong Barangay", "1"},
-                {"Barangay Kagawad", "7"}
+                {"Barangay Kagawad", "7"},
+                {"Barangay Treasurer", "1"},
+                {"Barangay Secretary", "1"}
+            };
+
+        } else if (electionType.equalsIgnoreCase("Local")) {
+
+            positions = new String[][]{
+                {"Governor", "1"},
+                {"Vice Governor", "1"},
+                {"Provincial Board Member", "13"},
+                {"Mayor", "1"},
+                {"Vice Mayor", "1"},
+                {"City/Municipal Councilor", "12"}
+            };
+
+        } else if (electionType.equalsIgnoreCase("National")) {
+
+            positions = new String[][]{
+                {"President", "1"},
+                {"Vice President", "1"},
+                {"Senator", "12"},
+                {"Party-List Representative", "1"}
             };
 
         } else {
+
             throw new SQLException("Unsupported election type.");
         }
 
         try (PreparedStatement pst = con.prepareStatement(sql)) {
+
             for (String[] position : positions) {
+
                 pst.setInt(1, electionId);
                 pst.setString(2, position[0]);
                 pst.setInt(3, Integer.parseInt(position[1]));
+
                 pst.addBatch();
             }
 
@@ -285,40 +369,41 @@ public class ElectionManagementPanel extends JPanel implements ActionListener {
     }
 
     private void addElection() {
+
         if (!validateElection()) {
             return;
         }
 
         String sql = "INSERT INTO elections "
-                + "(election_name, election_type, description, "
+                + "(election_id, election_name, election_type, description, "
                 + "start_datetime, end_datetime) "
-                + "VALUES (?, ?, ?, ?, ?)";
+                + "VALUES (?, ?, ?, ?, ?, ?)";
 
         try (Connection con = DBConnection.getConnection()) {
+
             con.setAutoCommit(false);
 
             try {
-                int electionId;
 
-                try (PreparedStatement pst = con.prepareStatement(
-                        sql, PreparedStatement.RETURN_GENERATED_KEYS)) {
+                int electionId = getNextElectionID(con);
 
-                    pst.setString(1, nameField.getText().trim());
-                    pst.setString(2, typeComboBox.getSelectedItem().toString());
-                    pst.setString(3, descriptionArea.getText().trim());
-                    pst.setTimestamp(4, getTimestamp(startField.getText()));
-                    pst.setTimestamp(5, getTimestamp(endField.getText()));
+                try (PreparedStatement pst = con.prepareStatement(sql)) {
+
+                    pst.setInt(1, electionId);
+                    pst.setString(2, nameField.getText().trim());
+
+                    pst.setString(3,
+                            typeComboBox.getSelectedItem().toString());
+
+                    pst.setString(4, descriptionArea.getText().trim());
+
+                    pst.setTimestamp(5,
+                            getTimestamp(startField.getText()));
+
+                    pst.setTimestamp(6,
+                            getTimestamp(endField.getText()));
 
                     pst.executeUpdate();
-
-                    try (ResultSet rs = pst.getGeneratedKeys()) {
-                        if (!rs.next()) {
-                            throw new SQLException(
-                                    "Unable to retrieve the new election ID.");
-                        }
-
-                        electionId = rs.getInt(1);
-                    }
                 }
 
                 insertDefaultPositions(
@@ -331,21 +416,27 @@ public class ElectionManagementPanel extends JPanel implements ActionListener {
                 JOptionPane.showMessageDialog(
                         this,
                         "Election added successfully!\n"
-                        + "Default positions have been created.");
+                        + "Election ID: " + electionId
+                        + "\nDefault positions have been created.");
 
                 clearFields();
                 loadElections();
 
             } catch (SQLException e) {
+
                 con.rollback();
+
                 JOptionPane.showMessageDialog(
                         this,
                         "Error adding election: " + e.getMessage());
+
             } finally {
+
                 con.setAutoCommit(true);
             }
 
         } catch (SQLException e) {
+
             JOptionPane.showMessageDialog(
                     this,
                     "Database error: " + e.getMessage());
@@ -353,10 +444,13 @@ public class ElectionManagementPanel extends JPanel implements ActionListener {
     }
 
     private void updateElection() {
+
         if (selectedElectionId == null) {
+
             JOptionPane.showMessageDialog(
                     this,
                     "Please select an election from the table first.");
+
             return;
         }
 
@@ -364,7 +458,8 @@ public class ElectionManagementPanel extends JPanel implements ActionListener {
             return;
         }
 
-        String checkSql = "SELECT status FROM elections WHERE election_id = ?";
+        String checkSql =
+                "SELECT status FROM elections WHERE election_id = ?";
 
         String updateSql = "UPDATE elections "
                 + "SET election_name = ?, description = ?, "
@@ -377,29 +472,45 @@ public class ElectionManagementPanel extends JPanel implements ActionListener {
             checkPst.setInt(1, selectedElectionId);
 
             try (ResultSet rs = checkPst.executeQuery()) {
+
                 if (!rs.next()) {
-                    JOptionPane.showMessageDialog(this, "Election not found.");
+
+                    JOptionPane.showMessageDialog(
+                            this,
+                            "Election not found.");
+
                     return;
                 }
 
-                if (!"NOT STARTED".equalsIgnoreCase(rs.getString("status"))) {
+                if (!"NOT STARTED".equalsIgnoreCase(
+                        rs.getString("status"))) {
+
                     JOptionPane.showMessageDialog(
                             this,
                             "Only elections that have not started can be updated.");
+
                     return;
                 }
             }
 
-            try (PreparedStatement pst = con.prepareStatement(updateSql)) {
+            try (PreparedStatement pst =
+                    con.prepareStatement(updateSql)) {
+
                 pst.setString(1, nameField.getText().trim());
                 pst.setString(2, descriptionArea.getText().trim());
-                pst.setTimestamp(3, getTimestamp(startField.getText()));
-                pst.setTimestamp(4, getTimestamp(endField.getText()));
+
+                pst.setTimestamp(3,
+                        getTimestamp(startField.getText()));
+
+                pst.setTimestamp(4,
+                        getTimestamp(endField.getText()));
+
                 pst.setInt(5, selectedElectionId);
 
                 int result = pst.executeUpdate();
 
                 if (result > 0) {
+
                     JOptionPane.showMessageDialog(
                             this,
                             "Election updated successfully!");
@@ -408,6 +519,7 @@ public class ElectionManagementPanel extends JPanel implements ActionListener {
                     loadElections();
 
                 } else {
+
                     JOptionPane.showMessageDialog(
                             this,
                             "Unable to update election.");
@@ -415,6 +527,7 @@ public class ElectionManagementPanel extends JPanel implements ActionListener {
             }
 
         } catch (SQLException e) {
+
             JOptionPane.showMessageDialog(
                     this,
                     "Error updating election: " + e.getMessage());
@@ -422,10 +535,13 @@ public class ElectionManagementPanel extends JPanel implements ActionListener {
     }
 
     private void deleteElection() {
+
         if (selectedElectionId == null) {
+
             JOptionPane.showMessageDialog(
                     this,
                     "Please select an election from the table first.");
+
             return;
         }
 
@@ -437,6 +553,7 @@ public class ElectionManagementPanel extends JPanel implements ActionListener {
                 + "- All candidates under this election\n"
                 + "- All election positions\n"
                 + "- All voter election status records\n\n"
+                + "Registered voters and their accounts will remain.\n\n"
                 + "This action cannot be undone.",
                 "Confirm Election Deletion",
                 JOptionPane.YES_NO_OPTION,
@@ -449,15 +566,20 @@ public class ElectionManagementPanel extends JPanel implements ActionListener {
         int electionID = selectedElectionId;
 
         try (Connection con = DBConnection.getConnection()) {
+
             con.setAutoCommit(false);
 
             try {
+
                 String deleteVotesSQL =
                         "DELETE FROM votes "
                         + "WHERE election_id = ? "
-                        + "OR candidate_id IN "
-                        + "(SELECT candidate_id FROM candidates "
-                        + "WHERE election_id = ?)";
+                        + "OR candidate_id IN ("
+                        + "SELECT c.candidate_id "
+                        + "FROM candidates c "
+                        + "INNER JOIN election_positions ep "
+                        + "ON c.position_id = ep.position_id "
+                        + "WHERE ep.election_id = ?)";
 
                 try (PreparedStatement pst =
                         con.prepareStatement(deleteVotesSQL)) {
@@ -479,7 +601,11 @@ public class ElectionManagementPanel extends JPanel implements ActionListener {
                 }
 
                 String deleteCandidatesSQL =
-                        "DELETE FROM candidates WHERE election_id = ?";
+                        "DELETE FROM candidates "
+                        + "WHERE position_id IN ("
+                        + "SELECT position_id "
+                        + "FROM election_positions "
+                        + "WHERE election_id = ?)";
 
                 try (PreparedStatement pst =
                         con.prepareStatement(deleteCandidatesSQL)) {
@@ -489,7 +615,8 @@ public class ElectionManagementPanel extends JPanel implements ActionListener {
                 }
 
                 String deletePositionsSQL =
-                        "DELETE FROM election_positions WHERE election_id = ?";
+                        "DELETE FROM election_positions "
+                        + "WHERE election_id = ?";
 
                 try (PreparedStatement pst =
                         con.prepareStatement(deletePositionsSQL)) {
@@ -499,7 +626,8 @@ public class ElectionManagementPanel extends JPanel implements ActionListener {
                 }
 
                 String deleteElectionSQL =
-                        "DELETE FROM elections WHERE election_id = ?";
+                        "DELETE FROM elections "
+                        + "WHERE election_id = ?";
 
                 try (PreparedStatement pst =
                         con.prepareStatement(deleteElectionSQL)) {
@@ -522,6 +650,7 @@ public class ElectionManagementPanel extends JPanel implements ActionListener {
                 loadElections();
 
             } catch (SQLException e) {
+
                 con.rollback();
 
                 JOptionPane.showMessageDialog(
@@ -532,10 +661,12 @@ public class ElectionManagementPanel extends JPanel implements ActionListener {
                         JOptionPane.ERROR_MESSAGE);
 
             } finally {
+
                 con.setAutoCommit(true);
             }
 
         } catch (SQLException e) {
+
             JOptionPane.showMessageDialog(
                     this,
                     "Database error: " + e.getMessage());
@@ -543,10 +674,13 @@ public class ElectionManagementPanel extends JPanel implements ActionListener {
     }
 
     private void startElection() {
+
         if (selectedElectionId == null) {
+
             JOptionPane.showMessageDialog(
                     this,
                     "Please select an election first.");
+
             return;
         }
 
@@ -572,6 +706,7 @@ public class ElectionManagementPanel extends JPanel implements ActionListener {
             int result = pst.executeUpdate();
 
             if (result > 0) {
+
                 JOptionPane.showMessageDialog(
                         this,
                         "Election started successfully!");
@@ -580,6 +715,7 @@ public class ElectionManagementPanel extends JPanel implements ActionListener {
                 loadElections();
 
             } else {
+
                 JOptionPane.showMessageDialog(
                         this,
                         "Election cannot be started. "
@@ -587,6 +723,7 @@ public class ElectionManagementPanel extends JPanel implements ActionListener {
             }
 
         } catch (SQLException e) {
+
             JOptionPane.showMessageDialog(
                     this,
                     "Error starting election: " + e.getMessage());
@@ -594,10 +731,13 @@ public class ElectionManagementPanel extends JPanel implements ActionListener {
     }
 
     private void endElection() {
+
         if (selectedElectionId == null) {
+
             JOptionPane.showMessageDialog(
                     this,
                     "Please select an election first.");
+
             return;
         }
 
@@ -623,6 +763,7 @@ public class ElectionManagementPanel extends JPanel implements ActionListener {
             int result = pst.executeUpdate();
 
             if (result > 0) {
+
                 JOptionPane.showMessageDialog(
                         this,
                         "Election ended successfully!");
@@ -631,12 +772,14 @@ public class ElectionManagementPanel extends JPanel implements ActionListener {
                 loadElections();
 
             } else {
+
                 JOptionPane.showMessageDialog(
                         this,
                         "Only ongoing elections can be ended.");
             }
 
         } catch (SQLException e) {
+
             JOptionPane.showMessageDialog(
                     this,
                     "Error ending election: " + e.getMessage());
@@ -644,17 +787,19 @@ public class ElectionManagementPanel extends JPanel implements ActionListener {
     }
 
     private void loadElections() {
+
         tableModel.setRowCount(0);
 
         String sql = "SELECT election_id, election_name, election_type, "
                 + "start_datetime, end_datetime, status "
-                + "FROM elections ORDER BY election_id DESC";
+                + "FROM elections ORDER BY election_id ASC";
 
         try (Connection con = DBConnection.getConnection();
              PreparedStatement pst = con.prepareStatement(sql);
              ResultSet rs = pst.executeQuery()) {
 
             while (rs.next()) {
+
                 Object[] row = {
                     rs.getInt("election_id"),
                     rs.getString("election_name"),
@@ -668,6 +813,7 @@ public class ElectionManagementPanel extends JPanel implements ActionListener {
             }
 
         } catch (SQLException e) {
+
             JOptionPane.showMessageDialog(
                     this,
                     "Error loading elections: " + e.getMessage());
@@ -675,6 +821,7 @@ public class ElectionManagementPanel extends JPanel implements ActionListener {
     }
 
     private void loadSelectedElection() {
+
         if (selectedElectionId == null) {
             return;
         }
@@ -687,7 +834,9 @@ public class ElectionManagementPanel extends JPanel implements ActionListener {
             pst.setInt(1, selectedElectionId);
 
             try (ResultSet rs = pst.executeQuery()) {
+
                 if (rs.next()) {
+
                     nameField.setText(rs.getString("election_name"));
 
                     typeComboBox.setSelectedItem(
@@ -695,17 +844,27 @@ public class ElectionManagementPanel extends JPanel implements ActionListener {
 
                     typeComboBox.setEnabled(false);
 
-                    descriptionArea.setText(rs.getString("description"));
+                    descriptionArea.setText(
+                            rs.getString("description"));
+
+                    Timestamp startTimestamp =
+                            rs.getTimestamp("start_datetime");
+
+                    Timestamp endTimestamp =
+                            rs.getTimestamp("end_datetime");
 
                     startField.setText(
-                            rs.getTimestamp("start_datetime").toString());
+                            startTimestamp.toLocalDateTime()
+                                    .format(dateFormatter));
 
                     endField.setText(
-                            rs.getTimestamp("end_datetime").toString());
+                            endTimestamp.toLocalDateTime()
+                                    .format(dateFormatter));
                 }
             }
 
         } catch (SQLException e) {
+
             JOptionPane.showMessageDialog(
                     this,
                     "Error loading selected election: " + e.getMessage());
@@ -713,11 +872,13 @@ public class ElectionManagementPanel extends JPanel implements ActionListener {
     }
 
     public void refreshElections() {
+
         clearFields();
         loadElections();
     }
 
     private void clearFields() {
+
         nameField.setText("");
         startField.setText("");
         endField.setText("");
@@ -732,22 +893,29 @@ public class ElectionManagementPanel extends JPanel implements ActionListener {
 
     @Override
     public void actionPerformed(ActionEvent e) {
+
         if (e.getSource() == addButton) {
+
             addElection();
 
         } else if (e.getSource() == updateButton) {
+
             updateElection();
 
         } else if (e.getSource() == deleteButton) {
+
             deleteElection();
 
         } else if (e.getSource() == clearButton) {
+
             clearFields();
 
         } else if (e.getSource() == startButton) {
+
             startElection();
 
         } else if (e.getSource() == endButton) {
+
             endElection();
         }
     }
