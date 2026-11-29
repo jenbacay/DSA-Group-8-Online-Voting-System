@@ -15,7 +15,8 @@ import javax.swing.table.DefaultTableModel;
 
 public class VoteRecordsPanel extends JPanel implements ActionListener {
 
-    private JLabel titleLabel, searchLabel;
+    private JLabel titleLabel, electionLabel, searchLabel;
+    private JComboBox<ElectionItem> electionComboBox;
     private JTextField searchField;
     private JButton searchButton, clearButton, refreshButton;
     private JTable voteTable;
@@ -36,14 +37,27 @@ public class VoteRecordsPanel extends JPanel implements ActionListener {
         titleLabel.setForeground(darkBlue);
         add(titleLabel);
 
+        electionLabel = new JLabel("Select Election:");
+        electionLabel.setBounds(25, 82, 100, 30);
+        electionLabel.setFont(new Font("Arial", Font.BOLD, 12));
+        electionLabel.setForeground(darkBlue);
+        add(electionLabel);
+
+        electionComboBox = new JComboBox<>();
+        electionComboBox.setBounds(125, 82, 250, 30);
+        electionComboBox.setFont(new Font("Arial", Font.PLAIN, 12));
+        electionComboBox.setBackground(Color.WHITE);
+        electionComboBox.setBorder(new LineBorder(Color.GRAY));
+        add(electionComboBox);
+
         searchLabel = new JLabel("Search Vote:");
-        searchLabel.setBounds(25, 85, 100, 25);
+        searchLabel.setBounds(25, 125, 100, 25);
         searchLabel.setFont(new Font("Arial", Font.BOLD, 12));
         searchLabel.setForeground(darkBlue);
         add(searchLabel);
 
         searchField = new JTextField();
-        searchField.setBounds(125, 82, 200, 32);
+        searchField.setBounds(125, 122, 200, 32);
         searchField.setFont(new Font("Arial", Font.PLAIN, 13));
         searchField.setBorder(new LineBorder(Color.GRAY));
         add(searchField);
@@ -57,6 +71,8 @@ public class VoteRecordsPanel extends JPanel implements ActionListener {
                     "Vote ID",
                     "Voter ID",
                     "Candidate ID",
+                    "Election Name",
+                    "Election Type",
                     "Timestamp"
                 }, 0) {
 
@@ -67,16 +83,16 @@ public class VoteRecordsPanel extends JPanel implements ActionListener {
         };
 
         voteTable = new JTable(tableModel);
-        voteTable.setFont(new Font("Arial", Font.PLAIN, 12));
+        voteTable.setFont(new Font("Arial", Font.PLAIN, 11));
         voteTable.setRowHeight(25);
         voteTable.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
-        voteTable.getTableHeader().setFont(new Font("Arial", Font.BOLD, 12));
+        voteTable.getTableHeader().setFont(new Font("Arial", Font.BOLD, 11));
         voteTable.getTableHeader().setReorderingAllowed(false);
         voteTable.getTableHeader().setBackground(darkBlue);
         voteTable.getTableHeader().setForeground(Color.WHITE);
 
         JScrollPane scrollPane = new JScrollPane(voteTable);
-        scrollPane.setBounds(25, 140, 655, 375);
+        scrollPane.setBounds(25, 175, 655, 340);
         scrollPane.setBorder(new LineBorder(new Color(125, 145, 165)));
         add(scrollPane);
 
@@ -84,14 +100,15 @@ public class VoteRecordsPanel extends JPanel implements ActionListener {
         clearButton.addActionListener(this);
         refreshButton.addActionListener(this);
         searchField.addActionListener(this);
+        electionComboBox.addActionListener(this);
 
-        loadVoteRecords("");
+        loadElections();
     }
 
     private JButton createButton(String text, int x) {
 
         JButton button = new JButton(text);
-        button.setBounds(x, 82, 90, 32);
+        button.setBounds(x, 122, 90, 32);
         button.setFont(new Font("Arial", Font.BOLD, 12));
         button.setForeground(darkBlue);
         button.setBackground(buttonColor);
@@ -103,16 +120,87 @@ public class VoteRecordsPanel extends JPanel implements ActionListener {
         return button;
     }
 
+    private void loadElections() {
+
+        electionComboBox.removeAllItems();
+
+        electionComboBox.addItem(
+                new ElectionItem(-1, "All Elections", "")
+        );
+
+        String sql = "SELECT election_id, election_name, election_type "
+                   + "FROM elections "
+                   + "ORDER BY election_id DESC";
+
+        try (Connection con = DBConnection.getConnection()) {
+
+            if (con == null) {
+                JOptionPane.showMessageDialog(
+                        this,
+                        "Could not connect to the database.",
+                        "Database Error",
+                        JOptionPane.ERROR_MESSAGE);
+                return;
+            }
+
+            try (PreparedStatement ps = con.prepareStatement(sql);
+                 ResultSet rs = ps.executeQuery()) {
+
+                while (rs.next()) {
+
+                    electionComboBox.addItem(
+                            new ElectionItem(
+                                    rs.getInt("election_id"),
+                                    rs.getString("election_name"),
+                                    rs.getString("election_type")
+                            )
+                    );
+                }
+            }
+
+            loadVoteRecords("");
+
+        } catch (SQLException e) {
+
+            JOptionPane.showMessageDialog(
+                    this,
+                    "Error loading elections: " + e.getMessage(),
+                    "Database Error",
+                    JOptionPane.ERROR_MESSAGE);
+        }
+    }
+
+    private int getSelectedElectionId() {
+
+        ElectionItem selected =
+                (ElectionItem) electionComboBox.getSelectedItem();
+
+        if (selected == null) {
+            return -1;
+        }
+
+        return selected.id;
+    }
+
     private void loadVoteRecords(String keyword) {
 
         tableModel.setRowCount(0);
 
-        String sql = "SELECT vote_id, voter_id, candidate_id, timestamp "
-                   + "FROM votes "
-                   + "WHERE CAST(vote_id AS CHAR) LIKE ? "
-                   + "OR voter_id LIKE ? "
-                   + "OR candidate_id LIKE ? "
-                   + "ORDER BY timestamp DESC";
+        int electionID = getSelectedElectionId();
+
+        String sql = "SELECT v.vote_id, v.voter_id, "
+                   + "v.candidate_id, e.election_name, "
+                   + "e.election_type, v.timestamp "
+                   + "FROM votes v "
+                   + "INNER JOIN elections e "
+                   + "ON v.election_id = e.election_id "
+                   + "WHERE (? = -1 OR v.election_id = ?) "
+                   + "AND (CAST(v.vote_id AS CHAR) LIKE ? "
+                   + "OR v.voter_id LIKE ? "
+                   + "OR v.candidate_id LIKE ? "
+                   + "OR e.election_name LIKE ? "
+                   + "OR e.election_type LIKE ?) "
+                   + "ORDER BY v.timestamp DESC";
 
         try (Connection con = DBConnection.getConnection()) {
 
@@ -129,9 +217,13 @@ public class VoteRecordsPanel extends JPanel implements ActionListener {
 
                 String search = "%" + keyword + "%";
 
-                ps.setString(1, search);
-                ps.setString(2, search);
+                ps.setInt(1, electionID);
+                ps.setInt(2, electionID);
                 ps.setString(3, search);
+                ps.setString(4, search);
+                ps.setString(5, search);
+                ps.setString(6, search);
+                ps.setString(7, search);
 
                 try (ResultSet rs = ps.executeQuery()) {
 
@@ -141,6 +233,8 @@ public class VoteRecordsPanel extends JPanel implements ActionListener {
                             rs.getInt("vote_id"),
                             rs.getString("voter_id"),
                             rs.getString("candidate_id"),
+                            rs.getString("election_name"),
+                            rs.getString("election_type"),
                             rs.getTimestamp("timestamp")
                         });
                     }
@@ -178,7 +272,34 @@ public class VoteRecordsPanel extends JPanel implements ActionListener {
 
         } else if (e.getSource() == refreshButton) {
 
+            loadElections();
+
+        } else if (e.getSource() == electionComboBox) {
+
             loadVoteRecords(searchField.getText().trim());
+        }
+    }
+
+    private class ElectionItem {
+
+        int id;
+        String name;
+        String type;
+
+        public ElectionItem(int id, String name, String type) {
+            this.id = id;
+            this.name = name;
+            this.type = type;
+        }
+
+        @Override
+        public String toString() {
+
+            if (id == -1) {
+                return name;
+            }
+
+            return name + " (" + type + ")";
         }
     }
 }
