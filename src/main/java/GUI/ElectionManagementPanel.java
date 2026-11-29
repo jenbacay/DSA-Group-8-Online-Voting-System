@@ -26,6 +26,7 @@ public class ElectionManagementPanel extends JPanel implements ActionListener {
     private JTable electionTable;
     private DefaultTableModel tableModel;
     private Integer selectedElectionId = null;
+
     private final Color darkBlue = new Color(20, 55, 85);
     private final Color backgroundColor = new Color(240, 246, 252);
     private final Color buttonColor = new Color(220, 233, 245);
