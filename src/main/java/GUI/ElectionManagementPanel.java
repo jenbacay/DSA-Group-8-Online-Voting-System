@@ -33,6 +33,7 @@ public class ElectionManagementPanel extends JPanel implements ActionListener {
     private final DateTimeFormatter dateFormatter =
             DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
 
+    
     public ElectionManagementPanel() {
 
         setLayout(null);
