@@ -1,4 +1,3 @@
-
 package GUI;
 
 import Database.DBConnection;
@@ -14,35 +13,22 @@ import java.util.List;
 public class ResultAnalyticsPanels extends JPanel implements ActionListener {
 
     private CardLayout cardLayout;
-
-    private JPanel resultsPanel, analyticsPanel;
-    private JPanel barChartPanel, pieChartPanel;
-    private JPanel summaryPanel, rankingPanel;
-
+    private JPanel resultsPanel, analyticsPanel, barChartPanel, 
+                 pieChartPanel, summaryPanel, rankingPanel;
+    private JComboBox<ElectionOption> electionComboBox;
     private JComboBox<String> positionComboBox;
-
-    private JLabel summaryVotesLabel, leadingCandidateLabel, analyticsVotersLabel, analyticsVotesLabel, analyticsTurnoutLabel, rankingTitleLabel;
-
+    private JLabel summaryVotesLabel, leadingCandidateLabel, analyticsVotersLabel, 
+                  analyticsVotesLabel, analyticsTurnoutLabel, rankingTitleLabel;
     private JTable rankingTable;
     private DefaultTableModel rankingModel;
-
     private JButton showAnalyticsButton, backButton, refreshResultsButton, refreshAnalyticsButton;
-
     private Color darkBlue = new Color(25, 75, 125);
     private Color blue = new Color(40, 125, 220);
     private Color green = new Color(35, 165, 100);
     private Color lightBlue = new Color(240, 246, 252);
     private Color borderBlue = new Color(190, 215, 240);
-
-    private String[] positions = {
-        "SK Chairperson",
-        "SK Kagawad",
-        "SK Treasurer",
-        "SK Secretary"
-    };
-
     private List<String[]> candidateResults = new ArrayList<>();
-
+    private List<String> positions = new ArrayList<>();
     private int totalRegisteredVoters = 0;
     private int totalVotersWhoVoted = 0;
 
@@ -60,16 +46,98 @@ public class ResultAnalyticsPanels extends JPanel implements ActionListener {
         add(resultsPanel, "RESULTS");
         add(analyticsPanel, "ANALYTICS");
 
-        loadResults();
-        updateAnalytics();
+        loadElections();
 
         cardLayout.show(this, "RESULTS");
     }
 
+    private static class ElectionOption {
+
+        private int electionID;
+        private String electionName;
+
+        public ElectionOption(int electionID, String electionName) {
+            this.electionID = electionID;
+            this.electionName = electionName;
+        }
+
+        public int getElectionID() {
+            return electionID;
+        }
+
+        @Override
+        public String toString() {
+            return electionName;
+        }
+    }
+
+    private int getSelectedElectionID() {
+
+        ElectionOption selected =
+                (ElectionOption) electionComboBox.getSelectedItem();
+
+        if (selected == null) {
+            return -1;
+        }
+
+        return selected.getElectionID();
+    }
+
+    private void loadElections() {
+
+        electionComboBox.removeAllItems();
+
+        String sql =
+                "SELECT election_id, election_name " +
+                "FROM elections ORDER BY start_datetime DESC";
+
+        try (Connection con = DBConnection.getConnection();
+             PreparedStatement pst = con.prepareStatement(sql);
+             ResultSet rs = pst.executeQuery()) {
+
+            while (rs.next()) {
+
+                electionComboBox.addItem(
+                        new ElectionOption(
+                                rs.getInt("election_id"),
+                                rs.getString("election_name")
+                        )
+                );
+            }
+
+            if (electionComboBox.getItemCount() == 0) {
+
+                clearResults();
+                clearAnalytics();
+
+                JOptionPane.showMessageDialog(
+                        this,
+                        "No elections are available.",
+                        "No Elections",
+                        JOptionPane.INFORMATION_MESSAGE
+                );
+
+                return;
+            }
+
+            loadPositions();
+            loadResults();
+            updateAnalytics();
+
+        } catch (SQLException ex) {
+
+            JOptionPane.showMessageDialog(
+                    this,
+                    "Unable to load elections.\n" + ex.getMessage(),
+                    "Database Error",
+                    JOptionPane.ERROR_MESSAGE
+            );
+        }
+    }
+
     private void createResultsPanel() {
 
-        resultsPanel = new JPanel();
-        resultsPanel.setLayout(null);
+        resultsPanel = new JPanel(null);
         resultsPanel.setBackground(lightBlue);
 
         JLabel titleLabel = new JLabel("ELECTION RESULTS");
@@ -79,26 +147,36 @@ public class ResultAnalyticsPanels extends JPanel implements ActionListener {
         resultsPanel.add(titleLabel);
 
         JLabel subtitleLabel = new JLabel(
-            "Actual votes received by each candidate"
+                "View results for a specific election"
         );
         subtitleLabel.setFont(new Font("Arial", Font.PLAIN, 12));
         subtitleLabel.setForeground(Color.GRAY);
         subtitleLabel.setBounds(20, 42, 550, 22);
         resultsPanel.add(subtitleLabel);
 
-        JLabel positionLabel = new JLabel("Select Position:");
+        JLabel electionLabel = new JLabel("Select Election:");
+        electionLabel.setFont(new Font("Arial", Font.PLAIN, 12));
+        electionLabel.setBounds(20, 70, 100, 28);
+        resultsPanel.add(electionLabel);
+
+        electionComboBox = new JComboBox<>();
+        electionComboBox.setFont(new Font("Arial", Font.PLAIN, 12));
+        electionComboBox.setBounds(120, 70, 240, 28);
+        electionComboBox.addActionListener(this);
+        resultsPanel.add(electionComboBox);
+
+        JLabel positionLabel = new JLabel("Position:");
         positionLabel.setFont(new Font("Arial", Font.PLAIN, 12));
-        positionLabel.setBounds(20, 70, 100, 28);
+        positionLabel.setBounds(375, 70, 65, 28);
         resultsPanel.add(positionLabel);
 
-        positionComboBox = new JComboBox<>(positions);
+        positionComboBox = new JComboBox<>();
         positionComboBox.setFont(new Font("Arial", Font.PLAIN, 12));
-        positionComboBox.setBounds(120, 70, 190, 28);
+        positionComboBox.setBounds(440, 70, 230, 28);
         positionComboBox.addActionListener(this);
         resultsPanel.add(positionComboBox);
 
-        summaryPanel = new JPanel();
-        summaryPanel.setLayout(null);
+        summaryPanel = new JPanel(null);
         summaryPanel.setBackground(Color.WHITE);
         summaryPanel.setBorder(new LineBorder(borderBlue, 1));
         summaryPanel.setBounds(20, 108, 650, 65);
@@ -136,8 +214,8 @@ public class ResultAnalyticsPanels extends JPanel implements ActionListener {
                 Graphics2D g2 = (Graphics2D) g;
 
                 g2.setRenderingHint(
-                    RenderingHints.KEY_ANTIALIASING,
-                    RenderingHints.VALUE_ANTIALIAS_ON
+                        RenderingHints.KEY_ANTIALIASING,
+                        RenderingHints.VALUE_ANTIALIAS_ON
                 );
 
                 g2.setColor(Color.WHITE);
@@ -172,16 +250,23 @@ public class ResultAnalyticsPanels extends JPanel implements ActionListener {
 
                     g2.setColor(Color.GRAY);
                     g2.drawString(
-                        "No candidate results available.",
-                        15, 70
+                            "No candidate results available.",
+                            15, 70
                     );
 
                     return;
                 }
 
                 int count = candidateResults.size();
-                int slotWidth = Math.max(1, (chartRight - chartLeft) / count);
-                int barWidth = Math.max(5, Math.min(20, slotWidth - 5));
+                int slotWidth = Math.max(
+                        1,
+                        (chartRight - chartLeft) / count
+                );
+
+                int barWidth = Math.max(
+                        5,
+                        Math.min(20, slotWidth - 5)
+                );
 
                 String firstParty = candidateResults.get(0)[3];
 
@@ -194,7 +279,7 @@ public class ResultAnalyticsPanels extends JPanel implements ActionListener {
                     int barHeight = votes * chartHeight / maxVotes;
 
                     int x = chartLeft + index * slotWidth
-                        + (slotWidth - barWidth) / 2;
+                            + (slotWidth - barWidth) / 2;
 
                     int y = chartBottom - barHeight;
 
@@ -210,15 +295,17 @@ public class ResultAnalyticsPanels extends JPanel implements ActionListener {
                     g2.setFont(new Font("Arial", Font.BOLD, 9));
 
                     g2.drawString(
-                        String.valueOf(votes),
-                        x, Math.max(chartTop + 10, y - 3)
+                            String.valueOf(votes),
+                            x,
+                            Math.max(chartTop + 10, y - 3)
                     );
 
                     g2.setFont(new Font("Arial", Font.PLAIN, 8));
 
                     g2.drawString(
-                        candidate[0],
-                        x - 3, chartBottom + 15
+                            candidate[0],
+                            x - 3,
+                            chartBottom + 15
                     );
 
                     index++;
@@ -232,8 +319,7 @@ public class ResultAnalyticsPanels extends JPanel implements ActionListener {
         barChartPanel.setBounds(20, 183, 315, 270);
         resultsPanel.add(barChartPanel);
 
-        rankingPanel = new JPanel();
-        rankingPanel.setLayout(null);
+        rankingPanel = new JPanel(null);
         rankingPanel.setBackground(Color.WHITE);
         rankingPanel.setBorder(new LineBorder(borderBlue, 1));
         rankingPanel.setBounds(345, 183, 325, 270);
@@ -262,7 +348,7 @@ public class ResultAnalyticsPanels extends JPanel implements ActionListener {
         rankingTable.setRowHeight(22);
 
         rankingTable.getTableHeader().setFont(
-            new Font("Arial", Font.BOLD, 10)
+                new Font("Arial", Font.BOLD, 10)
         );
 
         rankingTable.setAutoResizeMode(JTable.AUTO_RESIZE_OFF);
@@ -296,34 +382,87 @@ public class ResultAnalyticsPanels extends JPanel implements ActionListener {
         resultsPanel.add(showAnalyticsButton);
     }
 
+    private void loadPositions() {
+
+        positions.clear();
+        positionComboBox.removeAllItems();
+
+        int electionID = getSelectedElectionID();
+
+        if (electionID == -1) {
+            return;
+        }
+
+        String sql =
+                "SELECT position_name " +
+                "FROM election_positions " +
+                "WHERE election_id = ? " +
+                "ORDER BY position_id";
+
+        try (Connection con = DBConnection.getConnection();
+             PreparedStatement pst = con.prepareStatement(sql)) {
+
+            pst.setInt(1, electionID);
+
+            try (ResultSet rs = pst.executeQuery()) {
+
+                while (rs.next()) {
+
+                    String positionName = rs.getString("position_name");
+
+                    positions.add(positionName);
+                    positionComboBox.addItem(positionName);
+                }
+            }
+
+        } catch (SQLException ex) {
+
+            JOptionPane.showMessageDialog(
+                    this,
+                    "Unable to load election positions.\n" + ex.getMessage(),
+                    "Database Error",
+                    JOptionPane.ERROR_MESSAGE
+            );
+        }
+    }
+
     private void loadResults() {
 
         candidateResults.clear();
         rankingModel.setRowCount(0);
 
-        String selectedPosition =
-            (String) positionComboBox.getSelectedItem();
+        int electionID = getSelectedElectionID();
 
-        if (selectedPosition == null) {
+        String selectedPosition =
+                (String) positionComboBox.getSelectedItem();
+
+        if (electionID == -1 || selectedPosition == null) {
+
+            clearResultSummary();
+            barChartPanel.repaint();
             return;
         }
 
         String sql =
-            "SELECT c.candidate_id, c.name, c.party, " +
-            "ep.position_name, COUNT(v.vote_id) AS total_votes " +
-            "FROM candidates c " +
-            "INNER JOIN election_positions ep " +
-            "ON c.position_id = ep.position_id " +
-            "LEFT JOIN votes v " +
-            "ON c.candidate_id = v.candidate_id " +
-            "WHERE ep.position_name = ? " +
-            "GROUP BY c.candidate_id, c.name, c.party, ep.position_name " +
-            "ORDER BY total_votes DESC, c.candidate_id ASC";
+                "SELECT c.candidate_id, c.name, c.party, " +
+                "ep.position_name, COUNT(v.vote_id) AS total_votes " +
+                "FROM candidates c " +
+                "INNER JOIN election_positions ep " +
+                "ON c.position_id = ep.position_id " +
+                "LEFT JOIN votes v " +
+                "ON c.candidate_id = v.candidate_id " +
+                "AND v.election_id = ? " +
+                "WHERE ep.position_name = ? " +
+                "AND ep.election_id = ? " +
+                "GROUP BY c.candidate_id, c.name, c.party, ep.position_name " +
+                "ORDER BY total_votes DESC, c.candidate_id ASC";
 
         try (Connection con = DBConnection.getConnection();
              PreparedStatement pst = con.prepareStatement(sql)) {
 
-            pst.setString(1, selectedPosition);
+            pst.setInt(1, electionID);
+            pst.setString(2, selectedPosition);
+            pst.setInt(3, electionID);
 
             try (ResultSet rs = pst.executeQuery()) {
 
@@ -334,10 +473,17 @@ public class ResultAnalyticsPanels extends JPanel implements ActionListener {
 
                 while (rs.next()) {
 
-                    String candidateID = rs.getString("candidate_id");
-                    String candidateName = rs.getString("name");
-                    String party = rs.getString("party");
-                    String position = rs.getString("position_name");
+                    String candidateID =
+                            rs.getString("candidate_id");
+
+                    String candidateName =
+                            rs.getString("name");
+
+                    String party =
+                            rs.getString("party");
+
+                    String position =
+                            rs.getString("position_name");
 
                     int votes = rs.getInt("total_votes");
 
@@ -370,25 +516,30 @@ public class ResultAnalyticsPanels extends JPanel implements ActionListener {
                 }
 
                 summaryVotesLabel.setText(
-                    totalPositionVotes + " votes"
+                        totalPositionVotes + " votes"
                 );
 
-                if (highestVotes > 0) {
+                if (candidateResults.isEmpty()) {
+
                     leadingCandidateLabel.setText(
-                        "Leading: " + leadingCandidate
+                            "Leading candidate: None"
                     );
-                } else if (candidateResults.isEmpty()) {
+
+                } else if (highestVotes > 0) {
+
                     leadingCandidateLabel.setText(
-                        "Leading candidate: None"
+                            "Leading: " + leadingCandidate
                     );
+
                 } else {
+
                     leadingCandidateLabel.setText(
-                        "Leading candidate: No votes yet"
+                            "Leading candidate: No votes yet"
                     );
                 }
 
                 rankingTitleLabel.setText(
-                    "RANKINGS - " + selectedPosition.toUpperCase()
+                        "RANKINGS - " + selectedPosition.toUpperCase()
                 );
 
                 barChartPanel.repaint();
@@ -397,18 +548,39 @@ public class ResultAnalyticsPanels extends JPanel implements ActionListener {
         } catch (SQLException ex) {
 
             JOptionPane.showMessageDialog(
-                this,
-                "Unable to load election results.\n" + ex.getMessage(),
-                "Database Error",
-                JOptionPane.ERROR_MESSAGE
+                    this,
+                    "Unable to load election results.\n" + ex.getMessage(),
+                    "Database Error",
+                    JOptionPane.ERROR_MESSAGE
             );
+        }
+    }
+
+    private void clearResultSummary() {
+
+        summaryVotesLabel.setText("0 votes");
+        leadingCandidateLabel.setText("Leading candidate: None");
+        rankingTitleLabel.setText("CANDIDATE RANKINGS");
+    }
+
+    private void clearResults() {
+
+        candidateResults.clear();
+
+        if (rankingModel != null) {
+            rankingModel.setRowCount(0);
+        }
+
+        clearResultSummary();
+
+        if (barChartPanel != null) {
+            barChartPanel.repaint();
         }
     }
 
     private void createAnalyticsPanel() {
 
-        analyticsPanel = new JPanel();
-        analyticsPanel.setLayout(null);
+        analyticsPanel = new JPanel(null);
         analyticsPanel.setBackground(lightBlue);
 
         JLabel titleLabel = new JLabel("ELECTION ANALYTICS");
@@ -418,44 +590,49 @@ public class ResultAnalyticsPanels extends JPanel implements ActionListener {
         analyticsPanel.add(titleLabel);
 
         JLabel subtitleLabel = new JLabel(
-            "Voter participation and turnout overview"
+                "Voter participation for the selected election"
         );
         subtitleLabel.setFont(new Font("Arial", Font.PLAIN, 12));
         subtitleLabel.setForeground(Color.GRAY);
         subtitleLabel.setBounds(20, 42, 550, 22);
         analyticsPanel.add(subtitleLabel);
 
-        JPanel analyticsSummaryPanel = new JPanel();
-        analyticsSummaryPanel.setLayout(null);
+        JLabel selectedElectionLabel = new JLabel("Selected Election:");
+        selectedElectionLabel.setFont(new Font("Arial", Font.BOLD, 12));
+        selectedElectionLabel.setForeground(darkBlue);
+        selectedElectionLabel.setBounds(20, 70, 130, 25);
+        analyticsPanel.add(selectedElectionLabel);
+
+        JPanel analyticsSummaryPanel = new JPanel(null);
         analyticsSummaryPanel.setBackground(Color.WHITE);
         analyticsSummaryPanel.setBorder(
-            new LineBorder(borderBlue, 1)
+                new LineBorder(borderBlue, 1)
         );
-        analyticsSummaryPanel.setBounds(20, 80, 650, 85);
+        analyticsSummaryPanel.setBounds(20, 100, 650, 75);
         analyticsPanel.add(analyticsSummaryPanel);
 
         addAnalyticsValue(
-            analyticsSummaryPanel,
-            "TOTAL VOTERS",
-            "0",
-            10,
-            12
+                analyticsSummaryPanel,
+                "TOTAL REGISTERED VOTERS",
+                "0",
+                10,
+                8
         );
 
         addAnalyticsValue(
-            analyticsSummaryPanel,
-            "TOTAL VOTERS WHO VOTED",
-            "0",
-            220,
-            12
+                analyticsSummaryPanel,
+                "VOTERS WHO VOTED",
+                "0",
+                230,
+                8
         );
 
         addAnalyticsValue(
-            analyticsSummaryPanel,
-            "TURNOUT RATE",
-            "0%",
-            430,
-            12
+                analyticsSummaryPanel,
+                "TURNOUT RATE",
+                "0%",
+                440,
+                8
         );
 
         pieChartPanel = new JPanel() {
@@ -468,8 +645,8 @@ public class ResultAnalyticsPanels extends JPanel implements ActionListener {
                 Graphics2D g2 = (Graphics2D) g;
 
                 g2.setRenderingHint(
-                    RenderingHints.KEY_ANTIALIASING,
-                    RenderingHints.VALUE_ANTIALIAS_ON
+                        RenderingHints.KEY_ANTIALIASING,
+                        RenderingHints.VALUE_ANTIALIAS_ON
                 );
 
                 g2.setColor(Color.WHITE);
@@ -482,8 +659,8 @@ public class ResultAnalyticsPanels extends JPanel implements ActionListener {
                 int total = totalRegisteredVoters;
 
                 int voted = Math.min(
-                    total,
-                    Math.max(0, totalVotersWhoVoted)
+                        total,
+                        Math.max(0, totalVotersWhoVoted)
                 );
 
                 int notVoted = Math.max(0, total - voted);
@@ -492,8 +669,8 @@ public class ResultAnalyticsPanels extends JPanel implements ActionListener {
 
                     g2.setColor(Color.GRAY);
                     g2.drawString(
-                        "No registered voters available.",
-                        20, 60
+                            "No registered voters available.",
+                            20, 60
                     );
 
                     return;
@@ -505,7 +682,7 @@ public class ResultAnalyticsPanels extends JPanel implements ActionListener {
                 int y = 40;
 
                 int votedAngle = (int) Math.round(
-                    voted * 360.0 / total
+                        voted * 360.0 / total
                 );
 
                 int notVotedAngle = 360 - votedAngle;
@@ -513,15 +690,15 @@ public class ResultAnalyticsPanels extends JPanel implements ActionListener {
                 g2.setColor(green);
 
                 g2.fillArc(
-                    x, y, size, size,
-                    90, -votedAngle
+                        x, y, size, size,
+                        90, -votedAngle
                 );
 
                 g2.setColor(new Color(220, 230, 240));
 
                 g2.fillArc(
-                    x, y, size, size,
-                    90 - votedAngle, -notVotedAngle
+                        x, y, size, size,
+                        90 - votedAngle, -notVotedAngle
                 );
 
                 int legendX = Math.max(x + size + 35, 280);
@@ -532,29 +709,30 @@ public class ResultAnalyticsPanels extends JPanel implements ActionListener {
                 g2.fillRect(legendX, 75, 16, 16);
 
                 g2.setColor(darkBlue);
-
                 g2.drawString(
-                    "Voters who voted: " + voted,
-                    legendX + 25, 88
+                        "Voters who voted: " + totalVotersWhoVoted,
+                        legendX + 25, 88
                 );
 
                 g2.setColor(new Color(220, 230, 240));
                 g2.fillRect(legendX, 115, 16, 16);
 
                 g2.setColor(darkBlue);
-
                 g2.drawString(
-                    "Voters who did not vote: " + notVoted,
-                    legendX + 25, 128
+                        "Voters who did not vote: " + notVoted,
+                        legendX + 25, 128
                 );
 
-                double rate = voted * 100.0 / total;
+                double rate = totalRegisteredVoters > 0
+                        ? totalVotersWhoVoted * 100.0
+                        / totalRegisteredVoters
+                        : 0;
 
                 g2.setFont(new Font("Arial", Font.BOLD, 15));
 
                 g2.drawString(
-                    String.format("Turnout: %.2f%%", rate),
-                    legendX, 170
+                        String.format("Turnout: %.2f%%", rate),
+                        legendX, 170
                 );
             }
         };
@@ -562,7 +740,7 @@ public class ResultAnalyticsPanels extends JPanel implements ActionListener {
         pieChartPanel.setLayout(null);
         pieChartPanel.setBackground(Color.WHITE);
         pieChartPanel.setBorder(new LineBorder(borderBlue, 1));
-        pieChartPanel.setBounds(20, 180, 650, 270);
+        pieChartPanel.setBounds(20, 190, 650, 260);
         analyticsPanel.add(pieChartPanel);
 
         backButton = new JButton("BACK TO RESULTS");
@@ -585,28 +763,28 @@ public class ResultAnalyticsPanels extends JPanel implements ActionListener {
     }
 
     private void addAnalyticsValue(
-        JPanel panel,
-        String title,
-        String value,
-        int x,
-        int y
+            JPanel panel,
+            String title,
+            String value,
+            int x,
+            int y
     ) {
 
         JLabel titleLabel = new JLabel(title);
-        titleLabel.setFont(new Font("Arial", Font.PLAIN, 11));
+        titleLabel.setFont(new Font("Arial", Font.PLAIN, 10));
         titleLabel.setForeground(Color.GRAY);
-        titleLabel.setBounds(x, y, 190, 20);
+        titleLabel.setBounds(x, y, 200, 18);
         panel.add(titleLabel);
 
         JLabel valueLabel = new JLabel(value);
         valueLabel.setFont(new Font("Arial", Font.BOLD, 22));
         valueLabel.setForeground(darkBlue);
-        valueLabel.setBounds(x, y + 25, 190, 30);
+        valueLabel.setBounds(x, y + 22, 190, 30);
         panel.add(valueLabel);
 
-        if (title.equals("TOTAL VOTERS")) {
+        if (title.equals("TOTAL REGISTERED VOTERS")) {
             analyticsVotersLabel = valueLabel;
-        } else if (title.equals("TOTAL VOTERS WHO VOTED")) {
+        } else if (title.equals("VOTERS WHO VOTED")) {
             analyticsVotesLabel = valueLabel;
         } else if (title.equals("TURNOUT RATE")) {
             analyticsTurnoutLabel = valueLabel;
@@ -615,15 +793,24 @@ public class ResultAnalyticsPanels extends JPanel implements ActionListener {
 
     private void updateAnalytics() {
 
+        int electionID = getSelectedElectionID();
+
+        if (electionID == -1) {
+            clearAnalytics();
+            return;
+        }
+
+        totalRegisteredVoters = 0;
+        totalVotersWhoVoted = 0;
+
         String votersSQL =
-            "SELECT COUNT(*) AS total " +
-            "FROM voters WHERE registered = 'YES'";
+                "SELECT COUNT(*) AS total " +
+                "FROM voters WHERE registered = 'YES'";
 
         String votedSQL =
-            "SELECT COUNT(DISTINCT v.voter_id) AS total " +
-            "FROM votes v " +
-            "INNER JOIN voters vr ON v.voter_id = vr.voter_id " +
-            "WHERE vr.registered = 'YES'";
+                "SELECT COUNT(DISTINCT voter_id) AS total " +
+                "FROM voter_election_status " +
+                "WHERE election_id = ?";
 
         try (Connection con = DBConnection.getConnection()) {
 
@@ -637,11 +824,15 @@ public class ResultAnalyticsPanels extends JPanel implements ActionListener {
             }
 
             try (PreparedStatement pst =
-                    con.prepareStatement(votedSQL);
-                 ResultSet rs = pst.executeQuery()) {
+                    con.prepareStatement(votedSQL)) {
 
-                if (rs.next()) {
-                    totalVotersWhoVoted = rs.getInt("total");
+                pst.setInt(1, electionID);
+
+                try (ResultSet rs = pst.executeQuery()) {
+
+                    if (rs.next()) {
+                        totalVotersWhoVoted = rs.getInt("total");
+                    }
                 }
             }
 
@@ -650,19 +841,19 @@ public class ResultAnalyticsPanels extends JPanel implements ActionListener {
             if (totalRegisteredVoters > 0) {
 
                 turnout = totalVotersWhoVoted * 100.0
-                    / totalRegisteredVoters;
+                        / totalRegisteredVoters;
             }
 
             analyticsVotersLabel.setText(
-                String.valueOf(totalRegisteredVoters)
+                    String.valueOf(totalRegisteredVoters)
             );
 
             analyticsVotesLabel.setText(
-                String.valueOf(totalVotersWhoVoted)
+                    String.valueOf(totalVotersWhoVoted)
             );
 
             analyticsTurnoutLabel.setText(
-                String.format("%.2f%%", turnout)
+                    String.format("%.2f%%", turnout)
             );
 
             pieChartPanel.repaint();
@@ -670,18 +861,49 @@ public class ResultAnalyticsPanels extends JPanel implements ActionListener {
         } catch (SQLException ex) {
 
             JOptionPane.showMessageDialog(
-                this,
-                "Unable to load election analytics.\n" + ex.getMessage(),
-                "Database Error",
-                JOptionPane.ERROR_MESSAGE
+                    this,
+                    "Unable to load election analytics.\n" + ex.getMessage(),
+                    "Database Error",
+                    JOptionPane.ERROR_MESSAGE
             );
+        }
+    }
+
+    private void clearAnalytics() {
+
+        totalRegisteredVoters = 0;
+        totalVotersWhoVoted = 0;
+
+        if (analyticsVotersLabel != null) {
+            analyticsVotersLabel.setText("0");
+        }
+
+        if (analyticsVotesLabel != null) {
+            analyticsVotesLabel.setText("0");
+        }
+
+        if (analyticsTurnoutLabel != null) {
+            analyticsTurnoutLabel.setText("0%");
+        }
+
+        if (pieChartPanel != null) {
+            pieChartPanel.repaint();
         }
     }
 
     @Override
     public void actionPerformed(ActionEvent e) {
 
-        if (e.getSource() == positionComboBox) {
+        if (e.getSource() == electionComboBox) {
+
+            if (electionComboBox.getSelectedItem() != null) {
+
+                loadPositions();
+                loadResults();
+                updateAnalytics();
+            }
+
+        } else if (e.getSource() == positionComboBox) {
 
             loadResults();
 
@@ -697,11 +919,13 @@ public class ResultAnalyticsPanels extends JPanel implements ActionListener {
 
         } else if (e.getSource() == refreshResultsButton) {
 
+            loadPositions();
             loadResults();
+            updateAnalytics();
 
             JOptionPane.showMessageDialog(
-                this,
-                "Election results refreshed."
+                    this,
+                    "Election results refreshed."
             );
 
         } else if (e.getSource() == refreshAnalyticsButton) {
@@ -709,11 +933,9 @@ public class ResultAnalyticsPanels extends JPanel implements ActionListener {
             updateAnalytics();
 
             JOptionPane.showMessageDialog(
-                this,
-                "Election analytics refreshed."
+                    this,
+                    "Election analytics refreshed."
             );
         }
     }
 }
-
-

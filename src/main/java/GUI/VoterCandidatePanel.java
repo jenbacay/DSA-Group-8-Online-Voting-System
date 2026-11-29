@@ -23,7 +23,9 @@ public class VoterCandidatePanel extends JPanel implements ActionListener {
     private JTable candidateTable;
     private DefaultTableModel tableModel;
     private TableRowSorter<DefaultTableModel> sorter;
-    private String voterName, voterID, electionName;
+    private String voterName;
+    private String voterID;
+    private String electionName;
     private int electionID;
     private Runnable backAction;
 
@@ -113,7 +115,6 @@ public class VoterCandidatePanel extends JPanel implements ActionListener {
         };
 
         tableModel = new DefaultTableModel(columns, 0) {
-
             @Override
             public boolean isCellEditable(int row, int column) {
                 return false;
@@ -191,7 +192,6 @@ public class VoterCandidatePanel extends JPanel implements ActionListener {
                 }
 
                 if (!hasCandidates) {
-
                     JOptionPane.showMessageDialog(
                             this,
                             "There are currently no candidates for "
@@ -218,11 +218,8 @@ public class VoterCandidatePanel extends JPanel implements ActionListener {
         String keyword = searchField.getText().trim();
 
         if (keyword.isEmpty()) {
-
             sorter.setRowFilter(null);
-
         } else {
-
             sorter.setRowFilter(
                     RowFilter.regexFilter(
                             "(?i)" + java.util.regex.Pattern.quote(keyword)
