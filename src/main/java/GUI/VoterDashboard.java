@@ -4,7 +4,9 @@ import Database.DBConnection;
 import java.awt.*;
 import java.awt.event.*;
 import java.sql.*;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.Period;
 import javax.swing.*;
 import javax.swing.border.*;
 
@@ -12,6 +14,7 @@ public class VoterDashboard extends JFrame implements ActionListener {
 
     private String voterName;
     private String voterID;
+    private String voterBirthdate;
 
     private JPanel mainPanel, headerPanel, electionPanel;
     private JButton logoutButton, refreshButton;
@@ -32,6 +35,7 @@ public class VoterDashboard extends JFrame implements ActionListener {
 
         this.voterName = voterName;
         this.voterID = voterID;
+        this.voterBirthdate = loadVoterBirthdate();
 
         setTitle("Voter Dashboard");
         setSize(900, 650);
@@ -57,6 +61,40 @@ public class VoterDashboard extends JFrame implements ActionListener {
         setVisible(true);
     }
 
+    private String loadVoterBirthdate() {
+
+        String sql = "SELECT birthdate FROM voters WHERE voter_id = ?";
+
+        try (Connection con = DBConnection.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+
+            ps.setString(1, voterID);
+
+            try (ResultSet rs = ps.executeQuery()) {
+
+                if (rs.next()) {
+
+                    Date birthdate = rs.getDate("birthdate");
+
+                    if (birthdate != null) {
+                        return birthdate.toString();
+                    }
+                }
+            }
+
+        } catch (SQLException e) {
+
+            JOptionPane.showMessageDialog(
+                    this,
+                    "Unable to load birthdate: " + e.getMessage(),
+                    "Database Error",
+                    JOptionPane.ERROR_MESSAGE
+            );
+        }
+
+        return "Not Available";
+    }
+
     private void createDashboard() {
 
         JPanel dashboardPanel = new JPanel(null);
@@ -69,14 +107,21 @@ public class VoterDashboard extends JFrame implements ActionListener {
         JLabel titleLabel = new JLabel("VOTER DASHBOARD");
         titleLabel.setFont(new Font("Arial", Font.BOLD, 24));
         titleLabel.setForeground(Color.WHITE);
-        titleLabel.setBounds(30, 15, 400, 35);
+        titleLabel.setBounds(30, 10, 400, 35);
 
         JLabel welcomeLabel = new JLabel(
                 "Welcome, " + voterName + " | Voter ID: " + voterID
         );
         welcomeLabel.setFont(new Font("Arial", Font.PLAIN, 14));
         welcomeLabel.setForeground(Color.WHITE);
-        welcomeLabel.setBounds(32, 55, 500, 25);
+        welcomeLabel.setBounds(32, 48, 550, 22);
+
+        JLabel birthdateLabel = new JLabel(
+                "Birthdate: " + voterBirthdate
+        );
+        birthdateLabel.setFont(new Font("Arial", Font.PLAIN, 12));
+        birthdateLabel.setForeground(new Color(210, 225, 240));
+        birthdateLabel.setBounds(32, 70, 400, 20);
 
         logoutButton = new JButton("Logout");
         logoutButton.setBounds(770, 30, 100, 35);
@@ -89,6 +134,7 @@ public class VoterDashboard extends JFrame implements ActionListener {
 
         headerPanel.add(titleLabel);
         headerPanel.add(welcomeLabel);
+        headerPanel.add(birthdateLabel);
         headerPanel.add(logoutButton);
 
         JLabel sectionLabel = new JLabel("MY AVAILABLE ELECTIONS");
@@ -131,7 +177,7 @@ public class VoterDashboard extends JFrame implements ActionListener {
         electionPanel.removeAll();
 
         String sql = "SELECT election_id, election_name, description, "
-                   + "start_datetime, end_datetime, status "
+                   + "election_type, start_datetime, end_datetime, status "
                    + "FROM elections ORDER BY start_datetime DESC";
 
         try (Connection con = DBConnection.getConnection();
@@ -140,11 +186,18 @@ public class VoterDashboard extends JFrame implements ActionListener {
 
             int count = 0;
 
+            LocalDate birthDate = null;
+
+            if (!"Not Available".equals(voterBirthdate)) {
+                birthDate = LocalDate.parse(voterBirthdate);
+            }
+
             while (rs.next()) {
 
                 int electionID = rs.getInt("election_id");
                 String name = rs.getString("election_name");
                 String description = rs.getString("description");
+                String electionType = rs.getString("election_type");
 
                 Timestamp startTimestamp =
                         rs.getTimestamp("start_datetime");
@@ -161,6 +214,13 @@ public class VoterDashboard extends JFrame implements ActionListener {
 
                 LocalDateTime end =
                         endTimestamp.toLocalDateTime();
+
+                if (!isEligibleForElection(
+                        birthDate,
+                        start.toLocalDate(),
+                        electionType)) {
+                    continue;
+                }
 
                 String status = rs.getString("status");
 
@@ -182,7 +242,7 @@ public class VoterDashboard extends JFrame implements ActionListener {
             if (count == 0) {
 
                 JLabel emptyLabel = new JLabel(
-                        "No elections available at the moment."
+                        "No elections available that you are eligible to vote in."
                 );
 
                 emptyLabel.setFont(new Font("Arial", Font.PLAIN, 16));
@@ -191,7 +251,7 @@ public class VoterDashboard extends JFrame implements ActionListener {
                 electionPanel.add(emptyLabel);
             }
 
-        } catch (SQLException ex) {
+        } catch (SQLException | RuntimeException ex) {
 
             JOptionPane.showMessageDialog(
                     this,
@@ -203,6 +263,39 @@ public class VoterDashboard extends JFrame implements ActionListener {
 
         electionPanel.revalidate();
         electionPanel.repaint();
+    }
+
+    private boolean isEligibleForElection(
+            LocalDate birthDate,
+            LocalDate electionDate,
+            String electionType) {
+
+        if (birthDate == null || electionType == null) {
+            return false;
+        }
+
+        int age = Period.between(
+                birthDate,
+                electionDate
+        ).getYears();
+
+        if (age < 0) {
+            return false;
+        }
+
+        String type = electionType.trim().toUpperCase();
+
+        if (type.contains("SK")) {
+            return age >= 15 && age <= 30;
+        }
+
+        if (type.contains("BARANGAY")
+                || type.contains("LOCAL")
+                || type.contains("NATIONAL")) {
+            return age >= 18;
+        }
+
+        return false;
     }
 
     private String getElectionStatus(
