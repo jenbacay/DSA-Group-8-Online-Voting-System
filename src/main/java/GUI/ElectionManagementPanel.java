@@ -264,8 +264,7 @@ public class ElectionManagementPanel extends JPanel implements ActionListener {
 
     private Timestamp getTimestamp(String value) {
 
-        LocalDateTime dateTime =
-                LocalDateTime.parse(value.trim(), dateFormatter);
+        LocalDateTime dateTime = LocalDateTime.parse(value.trim(), dateFormatter);
 
         return Timestamp.valueOf(dateTime);
     }
