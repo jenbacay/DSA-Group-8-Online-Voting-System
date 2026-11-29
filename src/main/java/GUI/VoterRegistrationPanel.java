@@ -18,19 +18,16 @@ import javax.swing.border.LineBorder;
 public class VoterRegistrationPanel extends JFrame
         implements ActionListener {
 
-    private JTextField fname, lname, user, email;
+    private JTextField fname, lname, birthdate, user, email;
     private JPasswordField pass;
-
-    private JLabel regis, name1, name2;
-    private JLabel user1, email1, pass1;
-
+    private JLabel regis, name1, name2, birthdate1, user1, email1, pass1;
     private JButton sign, clear, backButton;
     private JPanel panel;
 
     public VoterRegistrationPanel() {
 
         setTitle("Online Voting System");
-        setSize(500, 600);
+        setSize(500, 650);
         setLayout(null);
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setLocationRelativeTo(null);
@@ -40,7 +37,7 @@ public class VoterRegistrationPanel extends JFrame
                 new Color(230, 242, 255));
 
         panel = new JPanel();
-        panel.setBounds(20, 25, 445, 510);
+        panel.setBounds(20, 20, 445, 565);
         panel.setBackground(Color.WHITE);
         panel.setLayout(null);
         panel.setBorder(new LineBorder(
@@ -48,69 +45,80 @@ public class VoterRegistrationPanel extends JFrame
         add(panel);
 
         regis = new JLabel("REGISTRATION FORM");
-        regis.setBounds(0, 25, 445, 40);
+        regis.setBounds(0, 20, 445, 40);
         regis.setHorizontalAlignment(SwingConstants.CENTER);
         regis.setFont(new Font("Arial", Font.BOLD, 24));
         regis.setForeground(new Color(31, 58, 95));
         panel.add(regis);
 
         name1 = new JLabel("First Name:");
-        name1.setBounds(35, 95, 100, 30);
+        name1.setBounds(35, 85, 100, 30);
         name1.setFont(new Font("Arial", Font.PLAIN, 14));
         panel.add(name1);
 
         fname = new JTextField();
-        fname.setBounds(145, 95, 265, 32);
+        fname.setBounds(145, 85, 265, 32);
         styleField(fname);
         placeholder(fname, "First Name");
         panel.add(fname);
 
         name2 = new JLabel("Last Name:");
-        name2.setBounds(35, 150, 100, 30);
+        name2.setBounds(35, 135, 100, 30);
         name2.setFont(new Font("Arial", Font.PLAIN, 14));
         panel.add(name2);
 
         lname = new JTextField();
-        lname.setBounds(145, 150, 265, 32);
+        lname.setBounds(145, 135, 265, 32);
         styleField(lname);
         placeholder(lname, "Last Name");
         panel.add(lname);
 
+        birthdate1 = new JLabel("Birthdate:");
+        birthdate1.setBounds(35, 185, 100, 30);
+        birthdate1.setFont(new Font("Arial", Font.PLAIN, 14));
+        panel.add(birthdate1);
+
+        birthdate = new JTextField();
+        birthdate.setBounds(145, 185, 265, 32);
+        styleField(birthdate);
+        placeholder(birthdate, "YYYY-MM-DD");
+        panel.add(birthdate);
+
         user1 = new JLabel("Username:");
-        user1.setBounds(35, 205, 100, 30);
+        user1.setBounds(35, 235, 100, 30);
         user1.setFont(new Font("Arial", Font.PLAIN, 14));
         panel.add(user1);
 
         user = new JTextField();
-        user.setBounds(145, 205, 265, 32);
+        user.setBounds(145, 235, 265, 32);
         styleField(user);
         placeholder(user, "Username");
         panel.add(user);
 
         email1 = new JLabel("Email:");
-        email1.setBounds(35, 260, 100, 30);
+        email1.setBounds(35, 285, 100, 30);
         email1.setFont(new Font("Arial", Font.PLAIN, 14));
         panel.add(email1);
 
         email = new JTextField();
-        email.setBounds(145, 260, 265, 32);
+        email.setBounds(145, 285, 265, 32);
         styleField(email);
         placeholder(email, "Email");
         panel.add(email);
 
         pass1 = new JLabel("Password:");
-        pass1.setBounds(35, 315, 100, 30);
+        pass1.setBounds(35, 335, 100, 30);
         pass1.setFont(new Font("Arial", Font.PLAIN, 14));
         panel.add(pass1);
 
         pass = new JPasswordField();
-        pass.setBounds(145, 315, 265, 32);
+        pass.setBounds(145, 335, 265, 32);
         styleField(pass);
         passwordPlaceholder();
         panel.add(pass);
 
         sign = new JButton("Sign Up");
-        sign.setBounds(35, 385, 115, 40);
+        sign.setBounds(35, 415, 115, 40);
         sign.setFont(new Font("Arial", Font.BOLD, 14));
         sign.setBackground(new Color(52, 122, 183));
         sign.setForeground(Color.WHITE);
@@ -118,7 +126,7 @@ public class VoterRegistrationPanel extends JFrame
         panel.add(sign);
 
         clear = new JButton("Clear");
-        clear.setBounds(165, 385, 105, 40);
+        clear.setBounds(165, 415, 105, 40);
         clear.setFont(new Font("Arial", Font.BOLD, 14));
         clear.setBackground(new Color(225, 230, 237));
         clear.setForeground(new Color(40, 50, 65));
@@ -126,7 +134,7 @@ public class VoterRegistrationPanel extends JFrame
         panel.add(clear);
 
         backButton = new JButton("Back to Login");
-        backButton.setBounds(285, 385, 125, 40);
+        backButton.setBounds(285, 415, 125, 40);
         backButton.setFont(new Font("Arial", Font.PLAIN, 12));
         backButton.setBackground(new Color(207, 229, 252));
         backButton.setForeground(new Color(25, 75, 125));
@@ -185,7 +193,6 @@ public class VoterRegistrationPanel extends JFrame
             public void focusGained(FocusEvent e) {
 
                 if (pass.getForeground().equals(Color.GRAY)) {
-
                     pass.setText("");
                     pass.setEchoChar('\u2022');
                     pass.setForeground(Color.BLACK);
@@ -196,7 +203,6 @@ public class VoterRegistrationPanel extends JFrame
             public void focusLost(FocusEvent e) {
 
                 if (pass.getPassword().length == 0) {
-
                     pass.setEchoChar((char) 0);
                     pass.setText("Password");
                     pass.setForeground(Color.GRAY);
@@ -218,9 +224,7 @@ public class VoterRegistrationPanel extends JFrame
              ResultSet rs = ps.executeQuery()) {
 
             if (rs.next()) {
-
                 int nextID = rs.getInt("next_id");
-
                 return String.format("V%03d", nextID);
             }
         }
@@ -232,6 +236,7 @@ public class VoterRegistrationPanel extends JFrame
 
         String firstName = fname.getText().trim();
         String lastName = lname.getText().trim();
+        String birthDate = birthdate.getText().trim();
         String username = user.getText().trim();
         String emailAddress = email.getText().trim();
 
@@ -239,13 +244,39 @@ public class VoterRegistrationPanel extends JFrame
 
         if (firstName.isEmpty() || firstName.equals("First Name")
                 || lastName.isEmpty() || lastName.equals("Last Name")
+                || birthDate.isEmpty() || birthDate.equals("YYYY-MM-DD")
                 || username.isEmpty() || username.equals("Username")
                 || emailAddress.isEmpty() || emailAddress.equals("Email")
                 || password.length == 0
-                || (pass.getForeground().equals(Color.GRAY))) {
+                || pass.getForeground().equals(Color.GRAY)) {
 
             JOptionPane.showMessageDialog(this,
                     "Please complete all fields.");
+
+            java.util.Arrays.fill(password, '\0');
+            return;
+        }
+
+        java.sql.Date sqlBirthdate;
+
+        try {
+            java.time.LocalDate parsedDate =
+                    java.time.LocalDate.parse(birthDate);
+
+            if (parsedDate.isAfter(java.time.LocalDate.now())) {
+                JOptionPane.showMessageDialog(this,
+                        "Birthdate cannot be in the future.");
+
+                java.util.Arrays.fill(password, '\0');
+                return;
+            }
+
+            sqlBirthdate = java.sql.Date.valueOf(parsedDate);
+
+        } catch (java.time.format.DateTimeParseException ex) {
+
+            JOptionPane.showMessageDialog(this,
+                    "Please enter a valid birthdate in YYYY-MM-DD format.");
 
             java.util.Arrays.fill(password, '\0');
             return;
@@ -279,13 +310,13 @@ public class VoterRegistrationPanel extends JFrame
 
         String voterSQL =
                 "INSERT INTO voters "
-                + "(voter_id, account_id, first_name, last_name, email, registered) "
-                + "VALUES (?, ?, ?, ?, ?, 1)";
+                + "(voter_id, account_id, first_name, last_name, "
+                + "birthdate, email, registered) "
+                + "VALUES (?, ?, ?, ?, ?, ?, 1)";
 
         try (Connection con = DBConnection.getConnection()) {
 
             if (con == null) {
-
                 JOptionPane.showMessageDialog(this,
                         "Database connection failed.");
                 return;
@@ -327,7 +358,8 @@ public class VoterRegistrationPanel extends JFrame
                     ps.setInt(2, accountId);
                     ps.setString(3, firstName);
                     ps.setString(4, lastName);
-                    ps.setString(5, emailAddress);
+                    ps.setDate(5, sqlBirthdate);
+                    ps.setString(6, emailAddress);
 
                     ps.executeUpdate();
                 }
@@ -359,7 +391,6 @@ public class VoterRegistrationPanel extends JFrame
                 }
 
             } finally {
-
                 con.setAutoCommit(true);
             }
 
@@ -369,7 +400,6 @@ public class VoterRegistrationPanel extends JFrame
                     "Database error: " + ex.getMessage());
 
         } finally {
-
             java.util.Arrays.fill(password, '\0');
         }
     }
@@ -381,11 +411,13 @@ public class VoterRegistrationPanel extends JFrame
 
             fname.setText("First Name");
             lname.setText("Last Name");
+            birthdate.setText("YYYY-MM-DD");
             user.setText("Username");
             email.setText("Email");
 
             fname.setForeground(Color.GRAY);
             lname.setForeground(Color.GRAY);
+            birthdate.setForeground(Color.GRAY);
             user.setForeground(Color.GRAY);
             email.setForeground(Color.GRAY);
 
@@ -407,6 +439,3 @@ public class VoterRegistrationPanel extends JFrame
         }
     }
 }
-
-
-
