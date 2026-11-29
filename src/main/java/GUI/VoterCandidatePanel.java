@@ -164,6 +164,10 @@ public class VoterCandidatePanel extends JPanel implements ActionListener {
             + "INNER JOIN election_positions ep "
             + "ON c.position_id = ep.position_id "
             + "WHERE ep.election_id = ? "
+            + "AND EXISTS ("
+            + "    SELECT 1 FROM elections e "
+            + "    WHERE e.election_id = ep.election_id"
+            + ") "
             + "ORDER BY ep.position_id, c.party, c.name";
 
         try (Connection con = DBConnection.getConnection();
@@ -190,7 +194,8 @@ public class VoterCandidatePanel extends JPanel implements ActionListener {
                 if (!hasCandidates) {
                     JOptionPane.showMessageDialog(
                             this,
-                            "There are currently no candidates for this election.",
+                            "There are currently no candidates for "
+                            + electionName + ".",
                             "No Candidates",
                             JOptionPane.INFORMATION_MESSAGE
                     );
