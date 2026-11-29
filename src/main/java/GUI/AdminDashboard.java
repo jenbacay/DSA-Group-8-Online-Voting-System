@@ -1,15 +1,8 @@
-/*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
- */
-
-
 package GUI;
 
 import Database.DBConnection;
 import java.awt.Color;
 import java.awt.Cursor;
-import java.awt.Dimension;
 import java.awt.Font;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
@@ -20,6 +13,7 @@ import java.awt.event.ActionListener;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
+import java.sql.Timestamp;
 import javax.swing.*;
 import javax.swing.border.LineBorder;
 
@@ -27,9 +21,7 @@ public class AdminDashboard extends JFrame implements ActionListener {
 
     private JPanel sidebar, headerPanel, contentPanel;
     private JLabel adminLabel, welcomeLabel, subtitleLabel;
-
-    private JButton btnDashboard, btnVoters, btnCandidates;
-    private JButton btnElection, btnRecords, btnResults, btnLogout;
+    private JButton btnDashboard, btnVoters, btnCandidates, btnElection, btnRecords, btnResults, btnLogout;
 
     private Color darkBlue = new Color(20, 55, 85);
     private Color blue = new Color(35, 125, 225);
@@ -55,7 +47,9 @@ public class AdminDashboard extends JFrame implements ActionListener {
         sidebar.setBounds(0, 0, 190, 600);
         add(sidebar);
 
-        JLabel profileIcon = new JLabel(new DashboardIcon("user", Color.WHITE, 25));
+        JLabel profileIcon = new JLabel(
+            new DashboardIcon("user", Color.WHITE, 25)
+        );
         profileIcon.setBounds(20, 15, 30, 30);
         sidebar.add(profileIcon);
 
@@ -123,48 +117,97 @@ public class AdminDashboard extends JFrame implements ActionListener {
         headerPanel.add(welcomeLabel);
 
         subtitleLabel = new JLabel(
-            "Manage the election system from here."
+            "Here's an overview of your election management system."
         );
-        subtitleLabel.setFont(new Font("Arial", Font.PLAIN, 13));
+        subtitleLabel.setFont(new Font("Arial", Font.PLAIN, 12));
         subtitleLabel.setForeground(Color.GRAY);
-        subtitleLabel.setBounds(25, 50, 400, 25);
+        subtitleLabel.setBounds(25, 50, 550, 25);
         headerPanel.add(subtitleLabel);
 
-        createCard(
+        JPanel dashboardPanel = new JPanel();
+        dashboardPanel.setLayout(null);
+        dashboardPanel.setBackground(background);
+
+        createSummaryCard(
+            dashboardPanel,
             "Total Voters",
-            getCount("SELECT COUNT(*) FROM voters"),
+            getCount("SELECT COUNT(*) FROM voters WHERE registered = 1"),
             "users",
             blue,
-            25,
-            120
+            20,
+            20
         );
 
-        createCard(
+        createSummaryCard(
+            dashboardPanel,
             "Total Candidates",
             getCount("SELECT COUNT(*) FROM candidates"),
             "user",
             green,
-            385,
-            120
+            365,
+            20
         );
 
-        createCard(
+        createSummaryCard(
+            dashboardPanel,
             "Total Votes Cast",
             getCount("SELECT COUNT(*) FROM votes"),
             "vote",
             purple,
-            25,
-            305
+            20,
+            180
         );
 
-        createCard(
-            "Election Status",
-            getElectionStatus(),
+        createSummaryCard(
+            dashboardPanel,
+            "Total Elections",
+            getCount("SELECT COUNT(*) FROM elections"),
             "calendar",
             orange,
-            385,
-            305
+            365,
+            180
         );
+
+        JLabel monitoringTitle = new JLabel("Election Monitoring");
+        monitoringTitle.setFont(new Font("Arial", Font.BOLD, 19));
+        monitoringTitle.setForeground(darkBlue);
+        monitoringTitle.setBounds(20, 345, 350, 28);
+        dashboardPanel.add(monitoringTitle);
+
+        JLabel monitoringSubtitle = new JLabel(
+            "Status and statistics for each election"
+        );
+        monitoringSubtitle.setFont(new Font("Arial", Font.PLAIN, 12));
+        monitoringSubtitle.setForeground(Color.GRAY);
+        monitoringSubtitle.setBounds(20, 373, 400, 22);
+        dashboardPanel.add(monitoringSubtitle);
+
+        int electionCount = loadElectionCards(dashboardPanel);
+
+        int rows = (electionCount + 1) / 2;
+
+        int panelHeight = Math.max(
+            520,
+            410 + (rows * 205) + 25
+        );
+
+        dashboardPanel.setPreferredSize(
+            new java.awt.Dimension(690, panelHeight)
+        );
+
+        JScrollPane scrollPane = new JScrollPane(
+            dashboardPanel,
+            JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED,
+            JScrollPane.HORIZONTAL_SCROLLBAR_NEVER
+        );
+
+        scrollPane.setBounds(0, 95, 710, 505);
+        scrollPane.setBorder(null);
+        scrollPane.setViewportBorder(null);
+        scrollPane.getVerticalScrollBar().setUnitIncrement(20);
+        scrollPane.getViewport().setBackground(background);
+
+        contentPanel.add(scrollPane);
 
         contentPanel.revalidate();
         contentPanel.repaint();
@@ -189,30 +232,8 @@ public class AdminDashboard extends JFrame implements ActionListener {
         return "0";
     }
 
-    private String getElectionStatus() {
-
-        String sql =
-            "SELECT status FROM elections " +
-            "ORDER BY election_id DESC LIMIT 1";
-
-        try (Connection con = DBConnection.getConnection();
-             PreparedStatement pst = con.prepareStatement(sql);
-             ResultSet rs = pst.executeQuery()) {
-
-            if (rs.next()) {
-                return rs.getString("status");
-            }
-
-        } catch (Exception e) {
-            System.out.println(
-                "Election status error: " + e.getMessage()
-            );
-        }
-
-        return "Not Set";
-    }
-
-    private void createCard(
+    private void createSummaryCard(
+        JPanel parent,
         String title,
         String value,
         String iconName,
@@ -224,27 +245,357 @@ public class AdminDashboard extends JFrame implements ActionListener {
         JPanel card = new JPanel();
         card.setLayout(null);
         card.setBackground(cardColor);
-        card.setBounds(x, y, 300, 155);
+        card.setBounds(x, y, 325, 145);
         card.setBorder(new LineBorder(cardColor, 1));
-        contentPanel.add(card);
+        parent.add(card);
 
         JLabel iconLabel = new JLabel(
-            new DashboardIcon(iconName, Color.WHITE, 32)
+            new DashboardIcon(iconName, Color.WHITE, 30)
         );
-        iconLabel.setBounds(20, 12, 45, 40);
+        iconLabel.setBounds(20, 12, 40, 38);
         card.add(iconLabel);
 
         JLabel titleLabel = new JLabel(title);
-        titleLabel.setFont(new Font("Arial", Font.BOLD, 16));
+        titleLabel.setFont(new Font("Arial", Font.BOLD, 15));
         titleLabel.setForeground(Color.WHITE);
-        titleLabel.setBounds(20, 65, 260, 25);
+        titleLabel.setBounds(20, 62, 280, 25);
         card.add(titleLabel);
 
         JLabel valueLabel = new JLabel(value);
-        valueLabel.setFont(new Font("Arial", Font.BOLD, 23));
+        valueLabel.setFont(new Font("Arial", Font.BOLD, 27));
         valueLabel.setForeground(Color.WHITE);
-        valueLabel.setBounds(20, 95, 260, 35);
+        valueLabel.setBounds(20, 91, 280, 35);
         card.add(valueLabel);
+    }
+
+    private int loadElectionCards(JPanel parent) {
+
+        String sql =
+            "SELECT election_id, election_name, election_type, " +
+            "status, start_datetime FROM elections " +
+            "ORDER BY election_id DESC";
+
+        int count = 0;
+
+        try (Connection con = DBConnection.getConnection();
+             PreparedStatement pst = con.prepareStatement(sql);
+             ResultSet rs = pst.executeQuery()) {
+
+            while (rs.next()) {
+
+                int electionID = rs.getInt("election_id");
+                String electionName = rs.getString("election_name");
+                String electionType = rs.getString("election_type");
+                String status = rs.getString("status");
+                Timestamp startDate = rs.getTimestamp("start_datetime");
+
+                int eligibleVoters = getEligibleVoters(
+                    electionType,
+                    startDate
+                );
+
+                int votesCast = getElectionVoteCount(electionID);
+                int candidates = getElectionCandidateCount(electionID);
+                int participants = getElectionParticipantCount(electionID);
+
+                double participation = 0;
+
+                if (eligibleVoters > 0) {
+                    participation =
+                        (participants * 100.0) / eligibleVoters;
+                }
+
+                int column = count % 2;
+                int row = count / 2;
+
+                int x = 20 + (column * 345);
+                int y = 410 + (row * 205);
+
+                createElectionCard(
+                    parent,
+                    electionName,
+                    status,
+                    eligibleVoters,
+                    votesCast,
+                    candidates,
+                    participation,
+                    x,
+                    y
+                );
+
+                count++;
+            }
+
+        } catch (Exception e) {
+            System.out.println(
+                "Election monitoring error: " + e.getMessage()
+            );
+        }
+
+        return count;
+    }
+
+    private int getEligibleVoters(
+        String electionType,
+        Timestamp startDate
+    ) {
+
+        if (startDate == null) {
+            return 0;
+        }
+
+        String sql;
+
+        if (electionType != null &&
+            electionType.trim().equalsIgnoreCase("SK")) {
+
+            sql =
+                "SELECT COUNT(*) FROM voters " +
+                "WHERE registered = 1 " +
+                "AND birthdate IS NOT NULL " +
+                "AND TIMESTAMPDIFF(YEAR, birthdate, DATE(?)) " +
+                "BETWEEN 15 AND 30";
+
+        } else {
+
+            sql =
+                "SELECT COUNT(*) FROM voters " +
+                "WHERE registered = 1 " +
+                "AND birthdate IS NOT NULL " +
+                "AND TIMESTAMPDIFF(YEAR, birthdate, DATE(?)) >= 18";
+        }
+
+        try (Connection con = DBConnection.getConnection();
+             PreparedStatement pst = con.prepareStatement(sql)) {
+
+            pst.setTimestamp(1, startDate);
+
+            try (ResultSet rs = pst.executeQuery()) {
+
+                if (rs.next()) {
+                    return rs.getInt(1);
+                }
+            }
+
+        } catch (Exception e) {
+            System.out.println(
+                "Eligible voter count error: " + e.getMessage()
+            );
+        }
+
+        return 0;
+    }
+
+    private int getElectionVoteCount(int electionID) {
+
+        String sql =
+            "SELECT COUNT(*) FROM votes WHERE election_id = ?";
+
+        try (Connection con = DBConnection.getConnection();
+             PreparedStatement pst = con.prepareStatement(sql)) {
+
+            pst.setInt(1, electionID);
+
+            try (ResultSet rs = pst.executeQuery()) {
+
+                if (rs.next()) {
+                    return rs.getInt(1);
+                }
+            }
+
+        } catch (Exception e) {
+            System.out.println(
+                "Election vote count error: " + e.getMessage()
+            );
+        }
+
+        return 0;
+    }
+
+    private int getElectionCandidateCount(int electionID) {
+
+        String sql =
+            "SELECT COUNT(*) FROM candidates c " +
+            "INNER JOIN election_positions ep " +
+            "ON c.position_id = ep.position_id " +
+            "WHERE ep.election_id = ?";
+
+        try (Connection con = DBConnection.getConnection();
+             PreparedStatement pst = con.prepareStatement(sql)) {
+
+            pst.setInt(1, electionID);
+
+            try (ResultSet rs = pst.executeQuery()) {
+
+                if (rs.next()) {
+                    return rs.getInt(1);
+                }
+            }
+
+        } catch (Exception e) {
+            System.out.println(
+                "Election candidate count error: " + e.getMessage()
+            );
+        }
+
+        return 0;
+    }
+
+    private int getElectionParticipantCount(int electionID) {
+
+        String sql =
+            "SELECT COUNT(DISTINCT voter_id) " +
+            "FROM voter_election_status WHERE election_id = ?";
+
+        try (Connection con = DBConnection.getConnection();
+             PreparedStatement pst = con.prepareStatement(sql)) {
+
+            pst.setInt(1, electionID);
+
+            try (ResultSet rs = pst.executeQuery()) {
+
+                if (rs.next()) {
+                    return rs.getInt(1);
+                }
+            }
+
+        } catch (Exception e) {
+            System.out.println(
+                "Election participant count error: " + e.getMessage()
+            );
+        }
+
+        return 0;
+    }
+
+    private void createElectionCard(
+        JPanel parent,
+        String electionName,
+        String status,
+        int eligibleVoters,
+        int votesCast,
+        int candidates,
+        double participation,
+        int x,
+        int y
+    ) {
+
+        JPanel card = new JPanel();
+        card.setLayout(null);
+        card.setBackground(Color.WHITE);
+        card.setBounds(x, y, 325, 190);
+        card.setBorder(new LineBorder(new Color(220, 228, 238), 1));
+        parent.add(card);
+
+        JLabel nameLabel = new JLabel(electionName);
+        nameLabel.setFont(new Font("Arial", Font.BOLD, 14));
+        nameLabel.setForeground(darkBlue);
+        nameLabel.setBounds(12, 10, 195, 25);
+        nameLabel.setToolTipText(electionName);
+        card.add(nameLabel);
+
+        String displayStatus;
+        Color statusColor;
+
+        if ("ONGOING".equalsIgnoreCase(status)) {
+
+            displayStatus = "ONGOING";
+            statusColor = green;
+
+        } else if ("ENDED".equalsIgnoreCase(status)) {
+
+            displayStatus = "CLOSED";
+            statusColor = Color.GRAY;
+
+        } else {
+
+            displayStatus = "UPCOMING";
+            statusColor = orange;
+        }
+
+        JLabel statusLabel = new JLabel(displayStatus);
+        statusLabel.setFont(new Font("Arial", Font.BOLD, 10));
+        statusLabel.setForeground(statusColor);
+        statusLabel.setHorizontalAlignment(SwingConstants.CENTER);
+        statusLabel.setBorder(
+            new LineBorder(statusColor, 1)
+        );
+        statusLabel.setBounds(215, 10, 98, 23);
+        card.add(statusLabel);
+
+        card.add(createMetric(
+            "Eligible Voters",
+            eligibleVoters,
+            12
+        ));
+
+        card.add(createMetric(
+            "Votes Cast",
+            votesCast,
+            117
+        ));
+
+        card.add(createMetric(
+            "Candidates",
+            candidates,
+            222
+        ));
+
+        JSeparator separator = new JSeparator();
+        separator.setBounds(12, 115, 301, 1);
+        card.add(separator);
+
+        JLabel participationLabel = new JLabel("Voter Participation");
+        participationLabel.setFont(new Font("Arial", Font.BOLD, 11));
+        participationLabel.setForeground(darkBlue);
+        participationLabel.setBounds(12, 125, 170, 20);
+        card.add(participationLabel);
+
+        String percentage = String.format(
+            "%.1f%%",
+            participation
+        );
+
+        JLabel percentageLabel = new JLabel(percentage);
+        percentageLabel.setFont(new Font("Arial", Font.BOLD, 12));
+        percentageLabel.setForeground(blue);
+        percentageLabel.setHorizontalAlignment(SwingConstants.RIGHT);
+        percentageLabel.setBounds(220, 125, 93, 20);
+        card.add(percentageLabel);
+
+        JProgressBar progressBar = new JProgressBar(0, 100);
+        progressBar.setValue(
+            Math.min(100, (int) Math.round(participation))
+        );
+        progressBar.setStringPainted(false);
+        progressBar.setForeground(blue);
+        progressBar.setBackground(new Color(230, 236, 243));
+        progressBar.setBorderPainted(false);
+        progressBar.setBounds(12, 153, 301, 10);
+        card.add(progressBar);
+    }
+
+    private JLabel createMetric(
+        String title,
+        int value,
+        int x
+    ) {
+
+        JLabel label = new JLabel(
+            "<html><div style='text-align:center;'>" +
+            "<span style='font-size:16px; font-weight:bold;'>" +
+            value +
+            "</span><br>" +
+            "<span style='font-size:9px;'>" +
+            title +
+            "</span></div></html>"
+        );
+
+        label.setForeground(darkBlue);
+        label.setHorizontalAlignment(SwingConstants.CENTER);
+        label.setBounds(x, 47, 90, 62);
+
+        return label;
     }
 
     private void displayPanel(JPanel panel) {
