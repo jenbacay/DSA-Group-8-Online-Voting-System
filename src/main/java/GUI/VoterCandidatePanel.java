@@ -23,12 +23,8 @@ public class VoterCandidatePanel extends JPanel implements ActionListener {
     private JTable candidateTable;
     private DefaultTableModel tableModel;
     private TableRowSorter<DefaultTableModel> sorter;
-    private String voterName;
-    private String voterID;
-    private String electionName;
-
+    private String voterName, voterID, electionName;
     private int electionID;
-
     private Runnable backAction;
 
     public VoterCandidatePanel(
@@ -53,8 +49,7 @@ public class VoterCandidatePanel extends JPanel implements ActionListener {
 
     private void createComponents() {
 
-        JPanel mainPanel = new JPanel();
-        mainPanel.setLayout(null);
+        JPanel mainPanel = new JPanel(null);
         mainPanel.setBounds(20, 20, 845, 520);
         mainPanel.setBackground(Color.WHITE);
         mainPanel.setBorder(
@@ -128,13 +123,9 @@ public class VoterCandidatePanel extends JPanel implements ActionListener {
         candidateTable = new JTable(tableModel);
         candidateTable.setFont(new Font("Arial", Font.PLAIN, 13));
         candidateTable.setRowHeight(30);
-        candidateTable.setSelectionBackground(
-                new Color(210, 230, 250)
-        );
+        candidateTable.setSelectionBackground(new Color(210, 230, 250));
         candidateTable.setSelectionForeground(Color.BLACK);
-        candidateTable.setGridColor(
-                new Color(220, 225, 230)
-        );
+        candidateTable.setGridColor(new Color(220, 225, 230));
 
         JTableHeader header = candidateTable.getTableHeader();
         header.setFont(new Font("Arial", Font.BOLD, 13));
@@ -147,9 +138,7 @@ public class VoterCandidatePanel extends JPanel implements ActionListener {
 
         JScrollPane scrollPane = new JScrollPane(candidateTable);
         scrollPane.setBounds(35, 195, 770, 250);
-        scrollPane.setBorder(
-                new LineBorder(new Color(210, 220, 230))
-        );
+        scrollPane.setBorder(new LineBorder(new Color(210, 220, 230)));
 
         mainPanel.add(scrollPane);
 
@@ -169,12 +158,15 @@ public class VoterCandidatePanel extends JPanel implements ActionListener {
         tableModel.setRowCount(0);
 
         String sql =
-            "SELECT c.candidate_id, c.name, c.party, "
-            + "ep.position_name "
+            "SELECT c.candidate_id, c.name, c.party, ep.position_name "
             + "FROM candidates c "
             + "INNER JOIN election_positions ep "
             + "ON c.position_id = ep.position_id "
             + "WHERE ep.election_id = ? "
+            + "AND EXISTS ("
+            + "    SELECT 1 FROM elections e "
+            + "    WHERE e.election_id = ep.election_id"
+            + ") "
             + "ORDER BY ep.position_id, c.party, c.name";
 
         try (Connection con = DBConnection.getConnection();
@@ -202,8 +194,8 @@ public class VoterCandidatePanel extends JPanel implements ActionListener {
 
                     JOptionPane.showMessageDialog(
                             this,
-                            "There are currently no candidates "
-                            + "for this election.",
+                            "There are currently no candidates for "
+                            + electionName + ".",
                             "No Candidates",
                             JOptionPane.INFORMATION_MESSAGE
                     );
@@ -254,10 +246,9 @@ public class VoterCandidatePanel extends JPanel implements ActionListener {
 
         } else if (e.getSource() == backButton) {
 
-            backAction.run();
+            if (backAction != null) {
+                backAction.run();
+            }
         }
     }
 }
-
-
-
