@@ -134,7 +134,7 @@ public class AdminDashboard extends JFrame implements ActionListener {
             getCount("SELECT COUNT(*) FROM voters WHERE registered = 1"),
             "users",
             blue,
-            25,
+            20,
             20
         );
 
@@ -154,7 +154,7 @@ public class AdminDashboard extends JFrame implements ActionListener {
             getCount("SELECT COUNT(*) FROM votes"),
             "vote",
             purple,
-            25,
+            20,
             180
         );
 
@@ -171,7 +171,7 @@ public class AdminDashboard extends JFrame implements ActionListener {
         JLabel monitoringTitle = new JLabel("Election Monitoring");
         monitoringTitle.setFont(new Font("Arial", Font.BOLD, 19));
         monitoringTitle.setForeground(darkBlue);
-        monitoringTitle.setBounds(25, 345, 350, 28);
+        monitoringTitle.setBounds(20, 345, 350, 28);
         dashboardPanel.add(monitoringTitle);
 
         JLabel monitoringSubtitle = new JLabel(
@@ -179,7 +179,7 @@ public class AdminDashboard extends JFrame implements ActionListener {
         );
         monitoringSubtitle.setFont(new Font("Arial", Font.PLAIN, 12));
         monitoringSubtitle.setForeground(Color.GRAY);
-        monitoringSubtitle.setBounds(25, 373, 400, 22);
+        monitoringSubtitle.setBounds(20, 373, 400, 22);
         dashboardPanel.add(monitoringSubtitle);
 
         int electionCount = loadElectionCards(dashboardPanel);
@@ -187,24 +187,24 @@ public class AdminDashboard extends JFrame implements ActionListener {
         int rows = (electionCount + 1) / 2;
 
         int panelHeight = Math.max(
-            500,
-            410 + (rows * 205) + 20
+            520,
+            410 + (rows * 205) + 25
         );
 
         dashboardPanel.setPreferredSize(
             new java.awt.Dimension(690, panelHeight)
         );
 
-        JScrollPane scrollPane = new JScrollPane(dashboardPanel);
-        scrollPane.setBounds(0, 95, 710, 505);
-        scrollPane.setBorder(null);
-        scrollPane.setVerticalScrollBarPolicy(
-            JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED
-        );
-        scrollPane.setHorizontalScrollBarPolicy(
+        JScrollPane scrollPane = new JScrollPane(
+            dashboardPanel,
+            JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED,
             JScrollPane.HORIZONTAL_SCROLLBAR_NEVER
         );
-        scrollPane.getVerticalScrollBar().setUnitIncrement(16);
+
+        scrollPane.setBounds(0, 95, 710, 505);
+        scrollPane.setBorder(null);
+        scrollPane.setViewportBorder(null);
+        scrollPane.getVerticalScrollBar().setUnitIncrement(20);
         scrollPane.getViewport().setBackground(background);
 
         contentPanel.add(scrollPane);
@@ -245,7 +245,7 @@ public class AdminDashboard extends JFrame implements ActionListener {
         JPanel card = new JPanel();
         card.setLayout(null);
         card.setBackground(cardColor);
-        card.setBounds(x, y, 300, 145);
+        card.setBounds(x, y, 325, 145);
         card.setBorder(new LineBorder(cardColor, 1));
         parent.add(card);
 
@@ -258,13 +258,13 @@ public class AdminDashboard extends JFrame implements ActionListener {
         JLabel titleLabel = new JLabel(title);
         titleLabel.setFont(new Font("Arial", Font.BOLD, 15));
         titleLabel.setForeground(Color.WHITE);
-        titleLabel.setBounds(20, 62, 260, 25);
+        titleLabel.setBounds(20, 62, 280, 25);
         card.add(titleLabel);
 
         JLabel valueLabel = new JLabel(value);
         valueLabel.setFont(new Font("Arial", Font.BOLD, 27));
         valueLabel.setForeground(Color.WHITE);
-        valueLabel.setBounds(20, 91, 260, 35);
+        valueLabel.setBounds(20, 91, 280, 35);
         card.add(valueLabel);
     }
 
@@ -295,9 +295,7 @@ public class AdminDashboard extends JFrame implements ActionListener {
                 );
 
                 int votesCast = getElectionVoteCount(electionID);
-
                 int candidates = getElectionCandidateCount(electionID);
-
                 int participants = getElectionParticipantCount(electionID);
 
                 double participation = 0;
@@ -310,7 +308,7 @@ public class AdminDashboard extends JFrame implements ActionListener {
                 int column = count % 2;
                 int row = count / 2;
 
-                int x = 25 + (column * 340);
+                int x = 20 + (column * 345);
                 int y = 410 + (row * 205);
 
                 createElectionCard(
@@ -485,14 +483,15 @@ public class AdminDashboard extends JFrame implements ActionListener {
         JPanel card = new JPanel();
         card.setLayout(null);
         card.setBackground(Color.WHITE);
-        card.setBounds(x, y, 320, 190);
+        card.setBounds(x, y, 325, 190);
         card.setBorder(new LineBorder(new Color(220, 228, 238), 1));
         parent.add(card);
 
         JLabel nameLabel = new JLabel(electionName);
         nameLabel.setFont(new Font("Arial", Font.BOLD, 14));
         nameLabel.setForeground(darkBlue);
-        nameLabel.setBounds(12, 10, 200, 25);
+        nameLabel.setBounds(12, 10, 195, 25);
+        nameLabel.setToolTipText(electionName);
         card.add(nameLabel);
 
         String displayStatus;
@@ -521,7 +520,7 @@ public class AdminDashboard extends JFrame implements ActionListener {
         statusLabel.setBorder(
             new LineBorder(statusColor, 1)
         );
-        statusLabel.setBounds(215, 10, 95, 23);
+        statusLabel.setBounds(215, 10, 98, 23);
         card.add(statusLabel);
 
         card.add(createMetric(
@@ -533,17 +532,17 @@ public class AdminDashboard extends JFrame implements ActionListener {
         card.add(createMetric(
             "Votes Cast",
             votesCast,
-            115
+            117
         ));
 
         card.add(createMetric(
             "Candidates",
             candidates,
-            218
+            222
         ));
 
         JSeparator separator = new JSeparator();
-        separator.setBounds(12, 115, 296, 1);
+        separator.setBounds(12, 115, 301, 1);
         card.add(separator);
 
         JLabel participationLabel = new JLabel("Voter Participation");
@@ -561,7 +560,7 @@ public class AdminDashboard extends JFrame implements ActionListener {
         percentageLabel.setFont(new Font("Arial", Font.BOLD, 12));
         percentageLabel.setForeground(blue);
         percentageLabel.setHorizontalAlignment(SwingConstants.RIGHT);
-        percentageLabel.setBounds(220, 125, 88, 20);
+        percentageLabel.setBounds(220, 125, 93, 20);
         card.add(percentageLabel);
 
         JProgressBar progressBar = new JProgressBar(0, 100);
@@ -572,7 +571,7 @@ public class AdminDashboard extends JFrame implements ActionListener {
         progressBar.setForeground(blue);
         progressBar.setBackground(new Color(230, 236, 243));
         progressBar.setBorderPainted(false);
-        progressBar.setBounds(12, 153, 296, 10);
+        progressBar.setBounds(12, 153, 301, 10);
         card.add(progressBar);
     }
 
