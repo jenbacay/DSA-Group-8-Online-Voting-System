@@ -4,6 +4,8 @@ import Database.DBConnection;
 import java.awt.*;
 import java.awt.event.*;
 import java.sql.*;
+import java.time.LocalDate;
+import java.time.Period;
 import java.util.*;
 import java.util.List;
 import javax.swing.*;
@@ -156,8 +158,17 @@ public class CastVotePanel extends JPanel implements ActionListener {
 
         submitButton.setEnabled(true);
 
+        String eligibilityError = getEligibilityError();
+
+        if (eligibilityError != null) {
+            showNoCandidatesMessage(eligibilityError);
+            return;
+        }
+
         if (!isVotingOpen()) {
-            showNoCandidatesMessage("This election is not open for voting.");
+            showNoCandidatesMessage(
+                    "This election is not open for voting."
+            );
             return;
         }
 
@@ -179,38 +190,40 @@ public class CastVotePanel extends JPanel implements ActionListener {
             + "WHERE ep.election_id = ? "
             + "ORDER BY ep.position_id, c.party, c.name";
 
-        try (Connection con = DBConnection.getConnection();
-             PreparedStatement ps = con.prepareStatement(sql)) {
+        try (Connection con = DBConnection.getConnection()) {
 
             if (con == null) {
                 throw new SQLException("Database connection failed.");
             }
 
-            ps.setInt(1, electionID);
+            try (PreparedStatement ps = con.prepareStatement(sql)) {
 
-            try (ResultSet rs = ps.executeQuery()) {
+                ps.setInt(1, electionID);
 
-                while (rs.next()) {
+                try (ResultSet rs = ps.executeQuery()) {
 
-                    String position = rs.getString("position_name");
-                    int maxSelections = rs.getInt("max_selections");
+                    while (rs.next()) {
 
-                    Candidate candidate = new Candidate(
-                            rs.getString("candidate_id"),
-                            rs.getString("name"),
-                            rs.getString("party"),
-                            position
-                    );
+                        String position = rs.getString("position_name");
+                        int maxSelections = rs.getInt("max_selections");
 
-                    if (!candidateList.containsKey(position)) {
-                        candidateList.put(position, new ArrayList<>());
-                        positionLimits.put(
-                                position,
-                                Math.max(maxSelections, 1)
+                        Candidate candidate = new Candidate(
+                                rs.getString("candidate_id"),
+                                rs.getString("name"),
+                                rs.getString("party"),
+                                position
                         );
-                    }
 
-                    candidateList.get(position).add(candidate);
+                        if (!candidateList.containsKey(position)) {
+                            candidateList.put(position, new ArrayList<>());
+                            positionLimits.put(
+                                    position,
+                                    Math.max(maxSelections, 1)
+                            );
+                        }
+
+                        candidateList.get(position).add(candidate);
+                    }
                 }
             }
 
@@ -343,36 +356,137 @@ public class CastVotePanel extends JPanel implements ActionListener {
         candidatePanel.repaint();
     }
 
+    private String getEligibilityError() {
+
+        String sql =
+                "SELECT v.birthdate, e.election_type, e.start_datetime "
+                + "FROM voters v "
+                + "CROSS JOIN elections e "
+                + "WHERE v.voter_id = ? AND e.election_id = ?";
+
+        try (Connection con = DBConnection.getConnection()) {
+
+            if (con == null) {
+                return "Unable to verify your voting eligibility. "
+                        + "Please try again later.";
+            }
+
+            try (PreparedStatement ps = con.prepareStatement(sql)) {
+
+                ps.setString(1, voterID);
+                ps.setInt(2, electionID);
+
+                try (ResultSet rs = ps.executeQuery()) {
+
+                    if (!rs.next()) {
+                        return "Voter or election record could not be found.";
+                    }
+
+                    Date birthdate = rs.getDate("birthdate");
+                    String electionType = rs.getString("election_type");
+                    Timestamp startTimestamp =
+                            rs.getTimestamp("start_datetime");
+
+                    if (birthdate == null) {
+                        return "Your birthdate is not registered. "
+                                + "Please contact the election administrator.";
+                    }
+
+                    if (electionType == null || startTimestamp == null) {
+                        return "Election eligibility information is incomplete.";
+                    }
+
+                    LocalDate birthDate = birthdate.toLocalDate();
+
+                    LocalDate electionDate =
+                            startTimestamp.toLocalDateTime().toLocalDate();
+
+                    if (birthDate.isAfter(electionDate)) {
+                        return "Your registered birthdate is invalid.";
+                    }
+
+                    int age = Period.between(
+                            birthDate,
+                            electionDate
+                    ).getYears();
+
+                    String type = electionType.trim().toUpperCase();
+
+                    boolean eligible = false;
+
+                    if (type.contains("SK")) {
+
+                        eligible = age >= 15 && age <= 30;
+
+                    } else if (type.contains("BARANGAY")
+                            || type.contains("LOCAL")
+                            || type.contains("NATIONAL")) {
+
+                        eligible = age >= 18;
+                    }
+
+                    if (!eligible) {
+
+                        if (type.contains("SK")) {
+                            return "You are not eligible for this SK election. "
+                                    + "The required age is 15 to 30 years old "
+                                    + "on the election start date.";
+                        } else if (type.contains("BARANGAY")
+                                || type.contains("LOCAL")
+                                || type.contains("NATIONAL")) {
+
+                            return "You are not eligible for this election. "
+                                    + "You must be at least 18 years old "
+                                    + "on the election start date.";
+                        } else {
+                            return "The election type could not be verified. "
+                                    + "Please contact the administrator.";
+                        }
+                    }
+                }
+            }
+
+        } catch (SQLException | RuntimeException ex) {
+
+            return "Unable to verify your voting eligibility: "
+                    + ex.getMessage();
+        }
+
+        return null;
+    }
+
     private boolean isVotingOpen() {
 
         String sql =
                 "SELECT status, start_datetime, end_datetime "
                 + "FROM elections WHERE election_id = ?";
 
-        try (Connection con = DBConnection.getConnection();
-             PreparedStatement ps = con.prepareStatement(sql)) {
+        try (Connection con = DBConnection.getConnection()) {
 
             if (con == null) {
                 return false;
             }
 
-            ps.setInt(1, electionID);
+            try (PreparedStatement ps = con.prepareStatement(sql)) {
 
-            try (ResultSet rs = ps.executeQuery()) {
+                ps.setInt(1, electionID);
 
-                if (rs.next()) {
+                try (ResultSet rs = ps.executeQuery()) {
 
-                    String status = rs.getString("status");
-                    Timestamp start = rs.getTimestamp("start_datetime");
-                    Timestamp end = rs.getTimestamp("end_datetime");
-                    Timestamp now = new Timestamp(System.currentTimeMillis());
+                    if (rs.next()) {
 
-                    return status != null
-                            && status.equalsIgnoreCase("ONGOING")
-                            && start != null
-                            && end != null
-                            && !now.before(start)
-                            && now.before(end);
+                        String status = rs.getString("status");
+                        Timestamp start = rs.getTimestamp("start_datetime");
+                        Timestamp end = rs.getTimestamp("end_datetime");
+                        Timestamp now = new Timestamp(System.currentTimeMillis());
+
+                        return status != null
+                                && status.equalsIgnoreCase("ONGOING")
+                                && start != null
+                                && end != null
+                                && !now.before(start)
+                                && now.before(end);
+                    }
                 }
             }
 
@@ -395,18 +509,20 @@ public class CastVotePanel extends JPanel implements ActionListener {
                 "SELECT COUNT(*) FROM voter_election_status "
                 + "WHERE voter_id = ? AND election_id = ?";
 
-        try (Connection con = DBConnection.getConnection();
-             PreparedStatement ps = con.prepareStatement(sql)) {
+        try (Connection con = DBConnection.getConnection()) {
 
             if (con == null) {
                 return true;
             }
 
-            ps.setString(1, voterID);
-            ps.setInt(2, electionID);
+            try (PreparedStatement ps = con.prepareStatement(sql)) {
 
-            try (ResultSet rs = ps.executeQuery()) {
-                return rs.next() && rs.getInt(1) > 0;
+                ps.setString(1, voterID);
+                ps.setInt(2, electionID);
+
+                try (ResultSet rs = ps.executeQuery()) {
+                    return rs.next() && rs.getInt(1) > 0;
+                }
             }
 
         } catch (SQLException ex) {
@@ -536,12 +652,40 @@ public class CastVotePanel extends JPanel implements ActionListener {
                 return;
             }
 
-            if (!isVotingOpen() || hasAlreadyVoted()) {
+            String eligibilityError = getEligibilityError();
+
+            if (eligibilityError != null) {
+
+                JOptionPane.showMessageDialog(
+                        this,
+                        eligibilityError,
+                        "Voting Eligibility",
+                        JOptionPane.WARNING_MESSAGE
+                );
+
+                submitButton.setEnabled(false);
+                return;
+            }
+
+            if (!isVotingOpen()) {
 
                 JOptionPane.showMessageDialog(
                         this,
                         "Voting is no longer available for this election.",
                         "Voting Unavailable",
+                        JOptionPane.WARNING_MESSAGE
+                );
+
+                submitButton.setEnabled(false);
+                return;
+            }
+
+            if (hasAlreadyVoted()) {
+
+                JOptionPane.showMessageDialog(
+                        this,
+                        "You have already submitted your vote for this election.",
+                        "Already Voted",
                         JOptionPane.WARNING_MESSAGE
                 );
 
@@ -604,4 +748,3 @@ public class CastVotePanel extends JPanel implements ActionListener {
         }
     }
 }
-
