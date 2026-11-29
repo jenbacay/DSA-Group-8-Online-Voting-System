@@ -1,28 +1,23 @@
-/*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
- */
 package Model;
 
-/**
- *
- * @author JenJen
- */
+import java.time.LocalDate;
 
 public class Voter {
 
     private String voterId;
     private String firstName;
     private String lastName;
-    private String email;
+    private LocalDate birthdate;
     private boolean registered;
 
-    public Voter(String voterId, String firstName, String lastName, String email, boolean registered) {
+    public Voter(String voterId, String firstName,
+                 String lastName, LocalDate birthdate,
+                 boolean registered) {
 
         this.voterId = voterId;
         this.firstName = firstName;
         this.lastName = lastName;
-        this.email = email;
+        this.birthdate = birthdate;
         this.registered = registered;
     }
 
@@ -50,12 +45,16 @@ public class Voter {
         this.lastName = lastName;
     }
 
-    public String getEmail() {
-        return email;
+    public String getName() {
+        return firstName + " " + lastName;
     }
 
-    public void setEmail(String email) {
-        this.email = email;
+    public LocalDate getBirthdate() {
+        return birthdate;
+    }
+
+    public void setBirthdate(LocalDate birthdate) {
+        this.birthdate = birthdate;
     }
 
     public boolean isRegistered() {
