@@ -35,7 +35,7 @@ public class VoterDashboard extends JFrame implements ActionListener {
 
         setTitle("Voter Dashboard");
         setSize(900, 650);
-        setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+        setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
         setLocationRelativeTo(null);
         setResizable(false);
 
@@ -85,6 +85,7 @@ public class VoterDashboard extends JFrame implements ActionListener {
         logoutButton.setForeground(Color.WHITE);
         logoutButton.setFocusPainted(false);
         logoutButton.setBorderPainted(false);
+        logoutButton.setCursor(new Cursor(Cursor.HAND_CURSOR));
 
         headerPanel.add(titleLabel);
         headerPanel.add(welcomeLabel);
@@ -280,6 +281,7 @@ public class VoterDashboard extends JFrame implements ActionListener {
         viewButton.setForeground(Color.WHITE);
         viewButton.setFocusPainted(false);
         viewButton.setBorderPainted(false);
+        viewButton.setCursor(new Cursor(Cursor.HAND_CURSOR));
 
         viewButton.addActionListener(e -> openElection(
                 electionID, name, description, status
@@ -391,12 +393,16 @@ public class VoterDashboard extends JFrame implements ActionListener {
                     this,
                     "Are you sure you want to logout?",
                     "Logout",
-                    JOptionPane.YES_NO_OPTION
+                    JOptionPane.YES_NO_OPTION,
+                    JOptionPane.QUESTION_MESSAGE
             );
 
             if (choice == JOptionPane.YES_OPTION) {
+
+                LoginPanel login = new LoginPanel();
+                login.setVisible(true);
+
                 dispose();
-                new LoginPanel();
             }
 
         } else if (e.getSource() == refreshButton) {
