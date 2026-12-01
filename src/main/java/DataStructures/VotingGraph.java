@@ -10,13 +10,12 @@ public class VotingGraph {
     private Map<String, List<String>> adjacencyList;
 
     public VotingGraph() {
-
         adjacencyList = new HashMap<>();
     }
 
     public void addVoter(String voterId) {
 
-        if (voterId != null) {
+        if (voterId != null && !voterId.trim().isEmpty()) {
             adjacencyList.putIfAbsent(
                 voterId, new ArrayList<>()
             );
@@ -32,8 +31,7 @@ public class VotingGraph {
 
         addVoter(voterId);
 
-        List<String> candidates =
-                adjacencyList.get(voterId);
+        List<String> candidates = adjacencyList.get(voterId);
 
         if (!candidates.contains(candidateId)) {
             candidates.add(candidateId);
@@ -47,7 +45,7 @@ public class VotingGraph {
         }
 
         return new ArrayList<>(
-                adjacencyList.get(voterId)
+            adjacencyList.get(voterId)
         );
     }
 
