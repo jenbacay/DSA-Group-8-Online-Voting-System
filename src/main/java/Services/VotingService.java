@@ -1,6 +1,7 @@
 package Services;
 
 import Database.DBConnection;
+import DataStructures.VotingGraph;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
@@ -19,8 +20,15 @@ public class VotingService {
 
     private VoterService voterService;
 
+    private static final VotingGraph votingGraph =
+            new VotingGraph();
+
     public VotingService() {
         voterService = new VoterService();
+    }
+
+    public VotingGraph getVotingGraph() {
+        return votingGraph;
     }
 
     public boolean hasAlreadyVoted(
@@ -361,7 +369,7 @@ public class VotingService {
 
                 if (candidateId == null
                         || candidateId.trim().isEmpty()
-                        || !uniqueCandidates.add(candidateId)) {
+                        || !uniqueCandidates.add(candidateId.trim())) {
 
                     throw new SQLException(
                             "Duplicate or invalid candidate selection."
@@ -371,7 +379,7 @@ public class VotingService {
                 try (PreparedStatement pst =
                         con.prepareStatement(candidateSQL)) {
 
-                    pst.setString(1, candidateId);
+                    pst.setString(1, candidateId.trim());
                     pst.setInt(2, electionId);
 
                     try (ResultSet rs = pst.executeQuery()) {
@@ -430,7 +438,7 @@ public class VotingService {
 
                     pst.setString(1, voterId);
                     pst.setInt(2, electionId);
-                    pst.setString(3, candidateId);
+                    pst.setString(3, candidateId.trim());
                     pst.setTimestamp(4, voteTimestamp);
 
                     pst.addBatch();
@@ -454,6 +462,14 @@ public class VotingService {
             }
 
             con.commit();
+
+            votingGraph.addVoter(voterId);
+
+            for (String candidateId : uniqueCandidates) {
+                votingGraph.addCandidateConnection(
+                        voterId, candidateId
+                );
+            }
 
             return voteTimestamp;
 
