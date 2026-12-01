@@ -15,6 +15,12 @@ import java.util.Set;
 
 public class VotingService {
 
+    private VoterService voterService;
+
+    public VotingService() {
+        voterService = new VoterService();
+    }
+
     public boolean hasAlreadyVoted(
             String voterId, int electionId)
             throws SQLException {
@@ -52,6 +58,12 @@ public class VotingService {
 
         if (candidateIds == null || candidateIds.isEmpty()) {
             throw new SQLException("No candidates selected.");
+        }
+
+        if (!voterService.verifyVoter(voterId.trim())) {
+            throw new SQLException(
+                "Voter is not registered or does not exist."
+            );
         }
 
         try (Connection con = DBConnection.getConnection()) {
@@ -122,7 +134,7 @@ public class VotingService {
                 try (PreparedStatement pst =
                         con.prepareStatement(voterSQL)) {
 
-                    pst.setString(1, voterId);
+                    pst.setString(1, voterId.trim());
 
                     try (ResultSet rs = pst.executeQuery()) {
 
@@ -141,7 +153,7 @@ public class VotingService {
                 try (PreparedStatement pst =
                         con.prepareStatement(duplicateSQL)) {
 
-                    pst.setString(1, voterId);
+                    pst.setString(1, voterId.trim());
                     pst.setInt(2, electionId);
 
                     try (ResultSet rs = pst.executeQuery()) {
@@ -171,6 +183,7 @@ public class VotingService {
                 for (String candidateId : candidateIds) {
 
                     if (candidateId == null
+                            || candidateId.trim().isEmpty()
                             || !uniqueCandidates.add(candidateId)) {
 
                         throw new SQLException(
@@ -228,7 +241,7 @@ public class VotingService {
 
                     for (String candidateId : candidateIds) {
 
-                        pst.setString(1, voterId);
+                        pst.setString(1, voterId.trim());
                         pst.setInt(2, electionId);
                         pst.setString(3, candidateId);
 
@@ -246,7 +259,7 @@ public class VotingService {
                 try (PreparedStatement pst =
                         con.prepareStatement(insertStatusSQL)) {
 
-                    pst.setString(1, voterId);
+                    pst.setString(1, voterId.trim());
                     pst.setInt(2, electionId);
 
                     pst.executeUpdate();

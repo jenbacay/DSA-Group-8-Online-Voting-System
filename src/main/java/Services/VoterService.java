@@ -29,8 +29,7 @@ public class VoterService {
 
                 if (rs.next()) {
 
-                    java.sql.Date date =
-                            rs.getDate("birthdate");
+                    java.sql.Date date = rs.getDate("birthdate");
 
                     return new Voter(
                         rs.getString("voter_id"),
@@ -62,8 +61,7 @@ public class VoterService {
 
             while (rs.next()) {
 
-                java.sql.Date date =
-                        rs.getDate("birthdate");
+                java.sql.Date date = rs.getDate("birthdate");
 
                 Voter voter = new Voter(
                     rs.getString("voter_id"),
@@ -80,19 +78,10 @@ public class VoterService {
         return voters;
     }
 
-    public boolean verifyVoter(String voterId)
-            throws SQLException {
-
-        Voter voter = getVoterById(voterId);
-
-        return voter != null && voter.isRegistered();
-    }
-
     public VoterHashTable loadVoterHashTable()
             throws SQLException {
 
-        VoterHashTable hashTable =
-                new VoterHashTable();
+        VoterHashTable hashTable = new VoterHashTable();
 
         List<Voter> voters = getAllVoters();
 
@@ -101,5 +90,17 @@ public class VoterService {
         }
 
         return hashTable;
+    }
+
+    public boolean verifyVoter(String voterId)
+            throws SQLException {
+
+        if (voterId == null || voterId.trim().isEmpty()) {
+            return false;
+        }
+
+        VoterHashTable hashTable = loadVoterHashTable();
+
+        return hashTable.isRegistered(voterId.trim());
     }
 }
