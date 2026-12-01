@@ -5,6 +5,7 @@
 package GUI;
 
 import Database.DBConnection;
+import Services.VoterService;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
@@ -30,7 +31,11 @@ public class LoginPanel extends JFrame implements ActionListener {
     private JButton loginButton, signUpButton;
     private ButtonGroup accountTypeGroup;
 
+    private VoterService voterService;
+
     public LoginPanel() {
+
+        voterService = new VoterService();
 
         setTitle("Online Voting System");
         setSize(500, 600);
@@ -140,7 +145,8 @@ public class LoginPanel extends JFrame implements ActionListener {
         if (e.getSource() == loginButton) {
 
             String username = usernameField.getText().trim();
-            String password = new String(passwordField.getPassword());
+            char[] passwordChars = passwordField.getPassword();
+            String password = new String(passwordChars);
 
             String role = "";
 
@@ -154,6 +160,8 @@ public class LoginPanel extends JFrame implements ActionListener {
 
                 JOptionPane.showMessageDialog(this,
                         "Please enter your username and password.");
+
+                java.util.Arrays.fill(passwordChars, '\0');
                 return;
             }
 
@@ -161,6 +169,8 @@ public class LoginPanel extends JFrame implements ActionListener {
 
                 JOptionPane.showMessageDialog(this,
                         "Please select an account type.");
+
+                java.util.Arrays.fill(passwordChars, '\0');
                 return;
             }
 
@@ -178,11 +188,11 @@ public class LoginPanel extends JFrame implements ActionListener {
 
                     JOptionPane.showMessageDialog(this,
                             "Database connection failed.");
+
                     return;
                 }
 
-                try (PreparedStatement ps =
-                        con.prepareStatement(sql)) {
+                try (PreparedStatement ps = con.prepareStatement(sql)) {
 
                     ps.setString(1, username);
                     ps.setString(2, username);
@@ -193,16 +203,13 @@ public class LoginPanel extends JFrame implements ActionListener {
 
                         if (rs.next()) {
 
-                            int accountId =
-                                    rs.getInt("account_id");
-
-                            String fullName =
-                                    rs.getString("full_name");
-
-                            JOptionPane.showMessageDialog(this,
-                                    "Welcome, " + fullName + "!");
+                            int accountId = rs.getInt("account_id");
+                            String fullName = rs.getString("full_name");
 
                             if ("ADMIN".equals(role)) {
+
+                                JOptionPane.showMessageDialog(this,
+                                        "Welcome, " + fullName + "!");
 
                                 AdminDashboard dashboard = new AdminDashboard();
                                 dashboard.setVisible(true);
@@ -212,8 +219,7 @@ public class LoginPanel extends JFrame implements ActionListener {
 
                                 String voterId = "";
 
-                                String voterSQL =
-                                        "SELECT voter_id FROM voters "
+                                String voterSQL = "SELECT voter_id FROM voters "
                                         + "WHERE account_id = ?";
 
                                 try (PreparedStatement voterPS =
@@ -225,38 +231,64 @@ public class LoginPanel extends JFrame implements ActionListener {
                                             voterPS.executeQuery()) {
 
                                         if (voterRS.next()) {
-                                            voterId = voterRS.getString(
-                                                    "voter_id");
+                                            voterId = voterRS.getString("voter_id");
                                         }
                                     }
                                 }
 
-                                if (voterId.isEmpty()) {
-                                    JOptionPane.showMessageDialog(this, "No voter profile found "
-                                            + "for this account.");
+                                if (voterId == null || voterId.trim().isEmpty()) {
+
+                                    JOptionPane.showMessageDialog(this,
+                                            "No voter profile found for this account.");
 
                                     return;
                                 }
 
-                                VoterDashboard dashboard = new VoterDashboard(fullName, voterId);
+                                boolean registered =
+                                        voterService.verifyVoter(voterId);
+
+                                if (!registered) {
+
+                                    JOptionPane.showMessageDialog(this,
+                                            "Your voter account is not registered.");
+
+                                    return;
+                                }
+
+                                JOptionPane.showMessageDialog(this,
+                                        "Welcome, " + fullName + "!");
+
+                                VoterDashboard dashboard =
+                                        new VoterDashboard(fullName, voterId);
+
                                 dashboard.setVisible(true);
                                 this.dispose();
                             }
 
                         } else {
-                                JOptionPane.showMessageDialog(this, "Invalid username, password, "
-                                    + "or account type.");
+
+                            JOptionPane.showMessageDialog(this,
+                                    "Invalid username, password, or account type.");
                         }
                     }
                 }
 
             } catch (SQLException ex) {
-                JOptionPane.showMessageDialog(this,"Login error: " + ex.getMessage());
+
+                JOptionPane.showMessageDialog(this,
+                        "Login error: " + ex.getMessage());
+
+            } finally {
+
+                java.util.Arrays.fill(passwordChars, '\0');
+                passwordField.setText("");
             }
 
         } else if (e.getSource() == signUpButton) {
 
-            VoterRegistrationPanel registration = new VoterRegistrationPanel();
+            VoterRegistrationPanel registration =
+                    new VoterRegistrationPanel();
+
             registration.setVisible(true);
             this.dispose();
         }
