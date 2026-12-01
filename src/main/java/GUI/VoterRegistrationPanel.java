@@ -257,21 +257,20 @@ public class VoterRegistrationPanel extends JFrame
             return;
         }
 
-        java.sql.Date sqlBirthdate;
+        java.time.LocalDate parsedDate;
 
         try {
-            java.time.LocalDate parsedDate =
-                    java.time.LocalDate.parse(birthDate);
+
+            parsedDate = java.time.LocalDate.parse(birthDate);
 
             if (parsedDate.isAfter(java.time.LocalDate.now())) {
+
                 JOptionPane.showMessageDialog(this,
                         "Birthdate cannot be in the future.");
 
                 java.util.Arrays.fill(password, '\0');
                 return;
             }
-
-            sqlBirthdate = java.sql.Date.valueOf(parsedDate);
 
         } catch (java.time.format.DateTimeParseException ex) {
 
@@ -281,6 +280,9 @@ public class VoterRegistrationPanel extends JFrame
             java.util.Arrays.fill(password, '\0');
             return;
         }
+
+        java.sql.Date sqlBirthdate =
+                java.sql.Date.valueOf(parsedDate);
 
         if (!emailAddress.matches(
                 "^[A-Za-z0-9+_.-]+@[A-Za-z0-9.-]+$")) {
@@ -317,6 +319,7 @@ public class VoterRegistrationPanel extends JFrame
         try (Connection con = DBConnection.getConnection()) {
 
             if (con == null) {
+
                 JOptionPane.showMessageDialog(this,
                         "Database connection failed.");
                 return;
@@ -391,6 +394,7 @@ public class VoterRegistrationPanel extends JFrame
                 }
 
             } finally {
+
                 con.setAutoCommit(true);
             }
 
@@ -400,6 +404,7 @@ public class VoterRegistrationPanel extends JFrame
                     "Database error: " + ex.getMessage());
 
         } finally {
+
             java.util.Arrays.fill(password, '\0');
         }
     }
