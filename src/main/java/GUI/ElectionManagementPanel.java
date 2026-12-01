@@ -31,8 +31,7 @@ public class ElectionManagementPanel extends JPanel implements ActionListener {
     private final Color backgroundColor = new Color(240, 246, 252);
     private final Color buttonColor = new Color(220, 233, 245);
 
-    private final DateTimeFormatter dateFormatter =
-            DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
+    private final DateTimeFormatter dateFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
 
     public ElectionManagementPanel() {
 
@@ -265,8 +264,7 @@ public class ElectionManagementPanel extends JPanel implements ActionListener {
 
     private Timestamp getTimestamp(String value) {
 
-        LocalDateTime dateTime =
-                LocalDateTime.parse(value.trim(), dateFormatter);
+        LocalDateTime dateTime = LocalDateTime.parse(value.trim(), dateFormatter);
 
         return Timestamp.valueOf(dateTime);
     }
