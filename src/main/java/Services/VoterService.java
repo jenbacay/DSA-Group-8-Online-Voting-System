@@ -12,13 +12,21 @@ import java.util.List;
 
 public class VoterService {
 
+    private VoterHashTable voterHashTable;
+    private boolean loaded;
+
+    public VoterService() {
+        voterHashTable = new VoterHashTable();
+        loaded = false;
+    }
+
     public Voter getVoterById(String voterId)
             throws SQLException {
 
         String sql =
-            "SELECT voter_id, first_name, last_name, "
-            + "birthdate, registered "
-            + "FROM voters WHERE voter_id = ?";
+                "SELECT voter_id, first_name, last_name, "
+                + "birthdate, registered "
+                + "FROM voters WHERE voter_id = ?";
 
         try (Connection con = DBConnection.getConnection();
              PreparedStatement pst = con.prepareStatement(sql)) {
@@ -32,11 +40,11 @@ public class VoterService {
                     java.sql.Date date = rs.getDate("birthdate");
 
                     return new Voter(
-                        rs.getString("voter_id"),
-                        rs.getString("first_name"),
-                        rs.getString("last_name"),
-                        date == null ? null : date.toLocalDate(),
-                        rs.getBoolean("registered")
+                            rs.getString("voter_id"),
+                            rs.getString("first_name"),
+                            rs.getString("last_name"),
+                            date == null ? null : date.toLocalDate(),
+                            rs.getBoolean("registered")
                     );
                 }
             }
@@ -51,9 +59,9 @@ public class VoterService {
         List<Voter> voters = new ArrayList<>();
 
         String sql =
-            "SELECT voter_id, first_name, last_name, "
-            + "birthdate, registered FROM voters "
-            + "ORDER BY voter_id";
+                "SELECT voter_id, first_name, last_name, "
+                + "birthdate, registered FROM voters "
+                + "ORDER BY voter_id";
 
         try (Connection con = DBConnection.getConnection();
              PreparedStatement pst = con.prepareStatement(sql);
@@ -64,11 +72,11 @@ public class VoterService {
                 java.sql.Date date = rs.getDate("birthdate");
 
                 Voter voter = new Voter(
-                    rs.getString("voter_id"),
-                    rs.getString("first_name"),
-                    rs.getString("last_name"),
-                    date == null ? null : date.toLocalDate(),
-                    rs.getBoolean("registered")
+                        rs.getString("voter_id"),
+                        rs.getString("first_name"),
+                        rs.getString("last_name"),
+                        date == null ? null : date.toLocalDate(),
+                        rs.getBoolean("registered")
                 );
 
                 voters.add(voter);
@@ -78,18 +86,18 @@ public class VoterService {
         return voters;
     }
 
-    public VoterHashTable loadVoterHashTable()
+    public void loadVoterHashTable()
             throws SQLException {
 
-        VoterHashTable hashTable = new VoterHashTable();
+        voterHashTable.clear();
 
         List<Voter> voters = getAllVoters();
 
         for (Voter voter : voters) {
-            hashTable.insert(voter);
+            voterHashTable.insert(voter);
         }
 
-        return hashTable;
+        loaded = true;
     }
 
     public boolean verifyVoter(String voterId)
@@ -99,8 +107,34 @@ public class VoterService {
             return false;
         }
 
-        VoterHashTable hashTable = loadVoterHashTable();
+        if (!loaded) {
+            loadVoterHashTable();
+        }
 
-        return hashTable.isRegistered(voterId.trim());
+        return voterHashTable.isRegistered(voterId.trim());
+    }
+
+    public void addVoter(Voter voter) {
+
+        if (voter != null && loaded) {
+            voterHashTable.insert(voter);
+        }
+    }
+
+    public void removeVoter(String voterId) {
+
+        if (voterId != null && loaded) {
+            voterHashTable.remove(voterId.trim());
+        }
+    }
+
+    public void refreshVoters()
+            throws SQLException {
+
+        loadVoterHashTable();
+    }
+
+    public int getVoterCount() {
+        return voterHashTable.size();
     }
 }
