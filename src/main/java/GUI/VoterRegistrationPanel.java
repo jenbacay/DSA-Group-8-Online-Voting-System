@@ -1,6 +1,7 @@
 package GUI;
 
 import Database.DBConnection;
+import Services.VoterService;
 import java.awt.Color;
 import java.awt.Font;
 import java.awt.event.ActionEvent;
@@ -367,6 +368,19 @@ public class VoterRegistrationPanel extends JFrame implements ActionListener {
                 }
 
                 con.commit();
+
+                try {
+
+                    VoterService voterService = new VoterService();
+                    voterService.refreshVoters();
+
+                } catch (SQLException ex) {
+
+                    JOptionPane.showMessageDialog(this,
+                            "Registration was successful, but voter "
+                            + "verification data could not be refreshed. "
+                            + "It will reload later.");
+                }
 
                 JOptionPane.showMessageDialog(this,
                         "Registration successful!\n"
