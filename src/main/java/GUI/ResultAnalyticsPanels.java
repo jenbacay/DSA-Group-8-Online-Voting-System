@@ -757,44 +757,40 @@ public class ResultAnalyticsPanels extends JPanel implements ActionListener {
 
                 int notVoted = Math.max(0, total - voted);
 
-                if (total <= 0) {
+                int x = 45;
+                int y = 40;
+                int size = Math.min(205, getHeight() - 60);
+
+                if (total > 0) {
+
+                    int votedAngle = (int) Math.round(
+                            voted * 360.0 / total
+                    );
+
+                    int notVotedAngle = 360 - votedAngle;
+
+                    g2.setColor(green);
+                    g2.fillArc(
+                            x, y, size, size,
+                            90, -votedAngle
+                    );
+
+                    g2.setColor(new Color(220, 230, 240));
+                    g2.fillArc(
+                            x, y, size, size,
+                            90 - votedAngle, -notVotedAngle
+                    );
+
+                } else {
 
                     g2.setColor(Color.GRAY);
                     g2.drawString(
                             "No eligible registered voters available.",
-                            20, 60
+                            20, 65
                     );
-
-                    g2.dispose();
-                    return;
                 }
 
-                int size = Math.min(205, getHeight() - 60);
-
-                int x = 45;
-                int y = 40;
-
-                int votedAngle = (int) Math.round(
-                        voted * 360.0 / total
-                );
-
-                int notVotedAngle = 360 - votedAngle;
-
-                g2.setColor(green);
-
-                g2.fillArc(
-                        x, y, size, size,
-                        90, -votedAngle
-                );
-
-                g2.setColor(new Color(220, 230, 240));
-
-                g2.fillArc(
-                        x, y, size, size,
-                        90 - votedAngle, -notVotedAngle
-                );
-
-                int legendX = Math.max(x + size + 35, 280);
+                int legendX = 290;
 
                 g2.setFont(new Font("Arial", Font.PLAIN, 13));
 
@@ -899,7 +895,7 @@ public class ResultAnalyticsPanels extends JPanel implements ActionListener {
         totalVotersWhoVoted = 0;
 
         String eligibilityCondition =
-                "UPPER(TRIM(v.registered)) = 'YES' " +
+                "v.registered = 1 " +
                 "AND v.birthdate IS NOT NULL " +
                 "AND (" +
                 "(UPPER(TRIM(e.election_type)) = 'SK' " +
@@ -918,9 +914,13 @@ public class ResultAnalyticsPanels extends JPanel implements ActionListener {
                 "WHERE " + eligibilityCondition;
 
         String votedSQL =
-                "SELECT COUNT(DISTINCT voter_id) AS total " +
-                "FROM votes " +
-                "WHERE election_id = ?";
+                "SELECT COUNT(DISTINCT v.voter_id) AS total " +
+                "FROM voters v " +
+                "INNER JOIN elections e ON e.election_id = ? " +
+                "INNER JOIN votes vt " +
+                "ON vt.voter_id = v.voter_id " +
+                "AND vt.election_id = e.election_id " +
+                "WHERE " + eligibilityCondition;
 
         try (Connection con = DBConnection.getConnection()) {
 
