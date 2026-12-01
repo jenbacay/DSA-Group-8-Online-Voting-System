@@ -464,20 +464,32 @@ public class ResultAnalyticsPanels extends JPanel implements ActionListener {
                 "WHERE election_id = ? " +
                 "ORDER BY position_id";
 
-        try (Connection con = DBConnection.getConnection();
-             PreparedStatement pst = con.prepareStatement(sql)) {
+        try (Connection con = DBConnection.getConnection()) {
 
-            pst.setInt(1, electionID);
+            if (con == null) {
+                JOptionPane.showMessageDialog(
+                        this,
+                        "Could not connect to the database.",
+                        "Database Error",
+                        JOptionPane.ERROR_MESSAGE
+                );
+                return;
+            }
 
-            try (ResultSet rs = pst.executeQuery()) {
+            try (PreparedStatement pst = con.prepareStatement(sql)) {
 
-                while (rs.next()) {
+                pst.setInt(1, electionID);
 
-                    String positionName =
-                            rs.getString("position_name");
+                try (ResultSet rs = pst.executeQuery()) {
 
-                    positions.add(positionName);
-                    positionComboBox.addItem(positionName);
+                    while (rs.next()) {
+
+                        String positionName =
+                                rs.getString("position_name");
+
+                        positions.add(positionName);
+                        positionComboBox.addItem(positionName);
+                    }
                 }
             }
 
@@ -526,89 +538,101 @@ public class ResultAnalyticsPanels extends JPanel implements ActionListener {
                 "GROUP BY c.candidate_id, c.name, c.party, ep.position_name " +
                 "ORDER BY total_votes DESC, c.candidate_id ASC";
 
-        try (Connection con = DBConnection.getConnection();
-             PreparedStatement pst = con.prepareStatement(sql)) {
+        try (Connection con = DBConnection.getConnection()) {
 
-            pst.setInt(1, electionID);
-            pst.setString(2, selectedPosition);
+            if (con == null) {
+                JOptionPane.showMessageDialog(
+                        this,
+                        "Could not connect to the database.",
+                        "Database Error",
+                        JOptionPane.ERROR_MESSAGE
+                );
+                return;
+            }
 
-            try (ResultSet rs = pst.executeQuery()) {
+            try (PreparedStatement pst = con.prepareStatement(sql)) {
 
-                int rank = 1;
-                int totalPositionVotes = 0;
-                String leadingCandidate = "None";
-                int highestVotes = -1;
+                pst.setInt(1, electionID);
+                pst.setString(2, selectedPosition);
 
-                while (rs.next()) {
+                try (ResultSet rs = pst.executeQuery()) {
 
-                    String candidateID =
-                            rs.getString("candidate_id");
+                    int rank = 1;
+                    int totalPositionVotes = 0;
+                    String leadingCandidate = "None";
+                    int highestVotes = -1;
 
-                    String candidateName =
-                            rs.getString("name");
+                    while (rs.next()) {
 
-                    String party =
-                            rs.getString("party");
+                        String candidateID =
+                                rs.getString("candidate_id");
 
-                    String position =
-                            rs.getString("position_name");
+                        String candidateName =
+                                rs.getString("name");
 
-                    int votes = rs.getInt("total_votes");
+                        String party =
+                                rs.getString("party");
 
-                    totalPositionVotes += votes;
+                        String position =
+                                rs.getString("position_name");
 
-                    if (votes > highestVotes) {
-                        highestVotes = votes;
-                        leadingCandidate = candidateName;
+                        int votes = rs.getInt("total_votes");
+
+                        totalPositionVotes += votes;
+
+                        if (votes > highestVotes) {
+                            highestVotes = votes;
+                            leadingCandidate = candidateName;
+                        }
+
+                        candidateResults.add(new String[]{
+                            candidateID,
+                            candidateName,
+                            position,
+                            party,
+                            String.valueOf(votes)
+                        });
+
+                        rankingModel.addRow(new Object[]{
+                            rank,
+                            candidateID,
+                            candidateName,
+                            party,
+                            votes
+                        });
+
+                        rank++;
                     }
 
-                    candidateResults.add(new String[]{
-                        candidateID,
-                        candidateName,
-                        position,
-                        party,
-                        String.valueOf(votes)
-                    });
+                    summaryVotesLabel.setText(
+                            totalPositionVotes + " votes"
+                    );
 
-                    rankingModel.addRow(new Object[]{
-                        rank,
-                        candidateID,
-                        candidateName,
-                        party,
-                        votes
-                    });
+                    if (candidateResults.isEmpty()) {
 
-                    rank++;
+                        leadingCandidateLabel.setText(
+                                "Leading candidate: None"
+                        );
+
+                    } else if (highestVotes > 0) {
+
+                        leadingCandidateLabel.setText(
+                                "Leading: " + leadingCandidate
+                        );
+
+                    } else {
+
+                        leadingCandidateLabel.setText(
+                                "Leading candidate: No votes yet"
+                        );
+                    }
+
+                    rankingTitleLabel.setText(
+                            "RANKINGS - " + selectedPosition.toUpperCase()
+                    );
+
+                    barChartPanel.repaint();
                 }
-
-                summaryVotesLabel.setText(
-                        totalPositionVotes + " votes"
-                );
-
-                if (candidateResults.isEmpty()) {
-
-                    leadingCandidateLabel.setText(
-                            "Leading candidate: None"
-                    );
-
-                } else if (highestVotes > 0) {
-
-                    leadingCandidateLabel.setText(
-                            "Leading: " + leadingCandidate
-                    );
-
-                } else {
-
-                    leadingCandidateLabel.setText(
-                            "Leading candidate: No votes yet"
-                    );
-                }
-
-                rankingTitleLabel.setText(
-                        "RANKINGS - " + selectedPosition.toUpperCase()
-                );
-
-                barChartPanel.repaint();
             }
 
         } catch (SQLException ex) {
@@ -894,14 +918,9 @@ public class ResultAnalyticsPanels extends JPanel implements ActionListener {
                 "WHERE " + eligibilityCondition;
 
         String votedSQL =
-                "SELECT COUNT(DISTINCT vt.voter_id) AS total " +
-                "FROM votes vt " +
-                "INNER JOIN voters v " +
-                "ON vt.voter_id = v.voter_id " +
-                "INNER JOIN elections e " +
-                "ON vt.election_id = e.election_id " +
-                "WHERE vt.election_id = ? " +
-                "AND " + eligibilityCondition;
+                "SELECT COUNT(DISTINCT voter_id) AS total " +
+                "FROM votes " +
+                "WHERE election_id = ?";
 
         try (Connection con = DBConnection.getConnection()) {
 
