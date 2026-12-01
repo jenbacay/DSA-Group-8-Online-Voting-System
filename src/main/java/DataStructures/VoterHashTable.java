@@ -1,4 +1,3 @@
-
 package DataStructures;
 
 import Model.Voter;
@@ -25,9 +24,7 @@ public class VoterHashTable {
     }
 
     private int hash(String voterId) {
-
-        return Math.abs(voterId.hashCode())
-                % table.length;
+        return Math.floorMod(voterId.hashCode(), table.length);
     }
 
     public void insert(Voter voter) {
@@ -37,7 +34,6 @@ public class VoterHashTable {
         }
 
         int index = hash(voter.getVoterId());
-
         Node current = table[index];
 
         while (current != null) {
@@ -67,14 +63,11 @@ public class VoterHashTable {
         }
 
         int index = hash(voterId);
-
         Node current = table[index];
 
         while (current != null) {
 
-            if (current.voter.getVoterId()
-                    .equals(voterId)) {
-
+            if (current.voter.getVoterId().equals(voterId)) {
                 return current.voter;
             }
 
@@ -108,8 +101,7 @@ public class VoterHashTable {
 
         while (current != null) {
 
-            if (current.voter.getVoterId()
-                    .equals(voterId)) {
+            if (current.voter.getVoterId().equals(voterId)) {
 
                 if (previous == null) {
                     table[index] = current.next;
@@ -135,10 +127,7 @@ public class VoterHashTable {
     }
 
     public void clear() {
-
         table = new Node[100];
         size = 0;
     }
 }
-
-
