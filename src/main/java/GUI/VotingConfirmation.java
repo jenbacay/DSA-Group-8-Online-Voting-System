@@ -1,24 +1,14 @@
 package GUI;
 
-import Database.DBConnection;
+import Services.VotingService;
 import java.awt.Color;
 import java.awt.Font;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
-import java.sql.Connection;
-import java.sql.PreparedStatement;
-import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Timestamp;
-import java.time.LocalDate;
-import java.time.LocalDateTime;
-import java.time.Period;
 import java.time.format.DateTimeFormatter;
-import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Map;
-import java.util.Set;
 import javax.swing.*;
 import javax.swing.border.LineBorder;
 
@@ -49,6 +39,8 @@ public class VotingConfirmation extends JFrame implements ActionListener {
 
     private boolean voteSubmitted = false;
 
+    private VotingService votingService;
+
     private Color darkBlue = new Color(15, 61, 120);
     private Color blue = new Color(18, 130, 220);
     private Color backgroundColor = new Color(240, 246, 252);
@@ -69,6 +61,8 @@ public class VotingConfirmation extends JFrame implements ActionListener {
         this.candidateIDs = candidateIDs;
         this.selectedCandidates = selectedCandidates;
         this.completionAction = completionAction;
+
+        votingService = new VotingService();
 
         setTitle("Confirm Your Vote");
         setSize(670, 650);
@@ -233,360 +227,15 @@ public class VotingConfirmation extends JFrame implements ActionListener {
 
     private void saveVotes() {
 
-        Connection con = null;
-
         confirmButton.setEnabled(false);
 
         try {
 
-            con = DBConnection.getConnection();
-
-            if (con == null) {
-                throw new SQLException("Database connection failed.");
-            }
-
-            con.setAutoCommit(false);
-
-            String electionQuery =
-                    "SELECT status, election_type, start_datetime, end_datetime "
-                    + "FROM elections WHERE election_id = ? FOR UPDATE";
-
-            String electionType;
-            Timestamp startTimestamp;
-            Timestamp endTimestamp;
-
-            try (PreparedStatement pst =
-                    con.prepareStatement(electionQuery)) {
-
-                pst.setInt(1, electionID);
-
-                try (ResultSet rs = pst.executeQuery()) {
-
-                    if (!rs.next()) {
-
-                        con.rollback();
-
-                        JOptionPane.showMessageDialog(
-                                this,
-                                "The selected election could not be found.",
-                                "Election Not Found",
-                                JOptionPane.ERROR_MESSAGE
-                        );
-
-                        return;
-                    }
-
-                    String status = rs.getString("status");
-
-                    electionType = rs.getString("election_type");
-                    startTimestamp = rs.getTimestamp("start_datetime");
-                    endTimestamp = rs.getTimestamp("end_datetime");
-
-                    LocalDateTime now = LocalDateTime.now();
-
-                    boolean isOpen =
-                            "ONGOING".equalsIgnoreCase(status)
-                            && startTimestamp != null
-                            && endTimestamp != null
-                            && !now.isBefore(
-                                    startTimestamp.toLocalDateTime()
-                            )
-                            && now.isBefore(
-                                    endTimestamp.toLocalDateTime()
-                            );
-
-                    if (!isOpen) {
-
-                        con.rollback();
-
-                        JOptionPane.showMessageDialog(
-                                this,
-                                "This election is no longer open for voting.",
-                                "Voting Closed",
-                                JOptionPane.WARNING_MESSAGE
-                        );
-
-                        return;
-                    }
-                }
-            }
-
-            if (electionType == null || startTimestamp == null) {
-
-                con.rollback();
-
-                JOptionPane.showMessageDialog(
-                        this,
-                        "Election eligibility information is incomplete.",
-                        "Eligibility Error",
-                        JOptionPane.ERROR_MESSAGE
-                );
-
-                return;
-            }
-
-            String voterQuery =
-                    "SELECT birthdate FROM voters "
-                    + "WHERE voter_id = ? FOR UPDATE";
-
-            try (PreparedStatement pst =
-                    con.prepareStatement(voterQuery)) {
-
-                pst.setString(1, voterID);
-
-                try (ResultSet rs = pst.executeQuery()) {
-
-                    if (!rs.next()) {
-
-                        con.rollback();
-
-                        JOptionPane.showMessageDialog(
-                                this,
-                                "Voter record could not be found.",
-                                "Voter Not Found",
-                                JOptionPane.ERROR_MESSAGE
-                        );
-
-                        return;
-                    }
-
-                    java.sql.Date birthdate = rs.getDate("birthdate");
-
-                    if (birthdate == null) {
-
-                        con.rollback();
-
-                        JOptionPane.showMessageDialog(
-                                this,
-                                "Your birthdate is not registered. "
-                                + "Please contact the election administrator.",
-                                "Eligibility Error",
-                                JOptionPane.WARNING_MESSAGE
-                        );
-
-                        return;
-                    }
-
-                    LocalDate birthDate = birthdate.toLocalDate();
-
-                    LocalDate electionDate =
-                            startTimestamp.toLocalDateTime().toLocalDate();
-
-                    if (birthDate.isAfter(electionDate)) {
-
-                        con.rollback();
-
-                        JOptionPane.showMessageDialog(
-                                this,
-                                "Your registered birthdate is invalid.",
-                                "Eligibility Error",
-                                JOptionPane.WARNING_MESSAGE
-                        );
-
-                        return;
-                    }
-
-                    int age = Period.between(
-                            birthDate,
-                            electionDate
-                    ).getYears();
-
-                    String type = electionType.trim().toUpperCase();
-
-                    boolean eligible = false;
-
-                    if (type.contains("SK")) {
-
-                        eligible = age >= 15 && age <= 30;
-
-                    } else if (type.contains("BARANGAY")
-                            || type.contains("LOCAL")
-                            || type.contains("NATIONAL")) {
-
-                        eligible = age >= 18;
-                    }
-
-                    if (!eligible) {
-
-                        con.rollback();
-
-                        String message;
-
-                        if (type.contains("SK")) {
-
-                            message = "You are not eligible for this SK election. "
-                                    + "The required age is 15 to 30 years old "
-                                    + "on the election start date.";
-
-                        } else if (type.contains("BARANGAY")
-                                || type.contains("LOCAL")
-                                || type.contains("NATIONAL")) {
-
-                            message = "You are not eligible for this election. "
-                                    + "You must be at least 18 years old "
-                                    + "on the election start date.";
-
-                        } else {
-
-                            message = "The election type could not be verified.";
-                        }
-
-                        JOptionPane.showMessageDialog(
-                                this,
-                                message,
-                                "Voting Eligibility",
-                                JOptionPane.WARNING_MESSAGE
-                        );
-
-                        return;
-                    }
-                }
-            }
-
-            String duplicateQuery =
-                    "SELECT COUNT(*) FROM voter_election_status "
-                    + "WHERE voter_id = ? AND election_id = ?";
-
-            try (PreparedStatement pst =
-                    con.prepareStatement(duplicateQuery)) {
-
-                pst.setString(1, voterID);
-                pst.setInt(2, electionID);
-
-                try (ResultSet rs = pst.executeQuery()) {
-
-                    if (rs.next() && rs.getInt(1) > 0) {
-
-                        con.rollback();
-
-                        JOptionPane.showMessageDialog(
-                                this,
-                                "You have already voted in this election.",
-                                "Already Voted",
-                                JOptionPane.WARNING_MESSAGE
-                        );
-
-                        return;
-                    }
-                }
-            }
-
-            Set<String> uniqueCandidates = new HashSet<>();
-            Map<Integer, Integer> positionCounts = new HashMap<>();
-
-            String candidateQuery =
-                    "SELECT ep.position_id, ep.max_selections "
-                    + "FROM candidates c "
-                    + "INNER JOIN election_positions ep "
-                    + "ON c.position_id = ep.position_id "
-                    + "WHERE c.candidate_id = ? AND ep.election_id = ?";
-
-            for (String candidateID : candidateIDs) {
-
-                if (candidateID == null
-                        || !uniqueCandidates.add(candidateID)) {
-
-                    con.rollback();
-
-                    JOptionPane.showMessageDialog(
-                            this,
-                            "Duplicate or invalid candidate selection detected.",
-                            "Invalid Vote",
-                            JOptionPane.ERROR_MESSAGE
-                    );
-
-                    return;
-                }
-
-                try (PreparedStatement pst =
-                        con.prepareStatement(candidateQuery)) {
-
-                    pst.setString(1, candidateID);
-                    pst.setInt(2, electionID);
-
-                    try (ResultSet rs = pst.executeQuery()) {
-
-                        if (!rs.next()) {
-
-                            con.rollback();
-
-                            JOptionPane.showMessageDialog(
-                                    this,
-                                    "One or more selected candidates "
-                                    + "do not belong to this election.",
-                                    "Invalid Candidate",
-                                    JOptionPane.ERROR_MESSAGE
-                            );
-
-                            return;
-                        }
-
-                        int positionID = rs.getInt("position_id");
-                        int maxSelections = rs.getInt("max_selections");
-
-                        int selectedCount =
-                                positionCounts.getOrDefault(positionID, 0) + 1;
-
-                        if (selectedCount > maxSelections) {
-
-                            con.rollback();
-
-                            JOptionPane.showMessageDialog(
-                                    this,
-                                    "You exceeded the maximum number of "
-                                    + "candidates allowed for a position.",
-                                    "Selection Limit",
-                                    JOptionPane.WARNING_MESSAGE
-                            );
-
-                            return;
-                        }
-
-                        positionCounts.put(positionID, selectedCount);
-                    }
-                }
-            }
-
-            Timestamp voteTimestamp =
-                    Timestamp.valueOf(LocalDateTime.now());
-
-            String insertVote =
-                    "INSERT INTO votes "
-                    + "(voter_id, election_id, candidate_id, `timestamp`) "
-                    + "VALUES (?, ?, ?, ?)";
-
-            try (PreparedStatement pst =
-                    con.prepareStatement(insertVote)) {
-
-                for (String candidateID : candidateIDs) {
-
-                    pst.setString(1, voterID);
-                    pst.setInt(2, electionID);
-                    pst.setString(3, candidateID);
-                    pst.setTimestamp(4, voteTimestamp);
-
-                    pst.addBatch();
-                }
-
-                pst.executeBatch();
-            }
-
-            String insertStatus =
-                    "INSERT INTO voter_election_status "
-                    + "(voter_id, election_id, voted_at) "
-                    + "VALUES (?, ?, ?)";
-
-            try (PreparedStatement pst =
-                    con.prepareStatement(insertStatus)) {
-
-                pst.setString(1, voterID);
-                pst.setInt(2, electionID);
-                pst.setTimestamp(3, voteTimestamp);
-
-                pst.executeUpdate();
-            }
-
-            con.commit();
+            Timestamp voteTimestamp = votingService.submitVotes(
+                    voterID,
+                    electionID,
+                    candidateIDs
+            );
 
             String dateTime = voteTimestamp.toLocalDateTime().format(
                     DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")
@@ -620,38 +269,15 @@ public class VotingConfirmation extends JFrame implements ActionListener {
 
         } catch (SQLException ex) {
 
-            if (con != null) {
-                try {
-                    con.rollback();
-                } catch (SQLException rollbackEx) {
-                    rollbackEx.printStackTrace();
-                }
-            }
-
             JOptionPane.showMessageDialog(
                     this,
-                    "An error occurred while submitting your vote:\n"
-                    + ex.getMessage(),
-                    "Database Error",
+                    "Unable to submit your vote:\n" + ex.getMessage(),
+                    "Voting Error",
                     JOptionPane.ERROR_MESSAGE
             );
 
-            ex.printStackTrace();
-
             confirmButton.setEnabled(true);
-
-        } finally {
-
-            if (con != null) {
-
-                try {
-                    con.setAutoCommit(true);
-                    con.close();
-
-                } catch (SQLException ex) {
-                    ex.printStackTrace();
-                }
-            }
+            ex.printStackTrace();
         }
     }
 }
