@@ -14,10 +14,15 @@ public class VoterElectionResultsPanel extends JPanel
         implements ActionListener {
 
     private JPanel mainPanel, summaryPanel, barChartPanel, rankingPanel;
+
     private JComboBox<String> positionComboBox;
-    private JLabel summaryVotesLabel, leadingCandidateLabel, rankingTitleLabel;
+
+    private JLabel summaryVotesLabel, leadingCandidateLabel,
+            rankingTitleLabel;
+
     private JTable rankingTable;
     private DefaultTableModel rankingModel;
+
     private JButton backButton, refreshButton;
 
     private String voterName;
@@ -33,16 +38,20 @@ public class VoterElectionResultsPanel extends JPanel
 
     private List<String[]> candidateResults = new ArrayList<>();
 
+    private boolean updatingPositionCombo = false;
+
     public VoterElectionResultsPanel(
             String voterName,
             String voterID,
             int electionID,
             Runnable backAction) {
 
-        this.voterName = voterName == null || voterName.trim().isEmpty()
+        this.voterName = voterName == null
+                || voterName.trim().isEmpty()
                 ? "Voter" : voterName.trim();
 
-        this.voterID = voterID == null || voterID.trim().isEmpty()
+        this.voterID = voterID == null
+                || voterID.trim().isEmpty()
                 ? "ID not received" : voterID.trim();
 
         this.electionID = electionID;
@@ -147,6 +156,7 @@ public class VoterElectionResultsPanel extends JPanel
                 int maxVotes = 1;
 
                 for (String[] candidate : candidateResults) {
+
                     int votes = Integer.parseInt(candidate[4]);
                     maxVotes = Math.max(maxVotes, votes);
                 }
@@ -163,6 +173,7 @@ public class VoterElectionResultsPanel extends JPanel
 
                     g2.setColor(Color.GRAY);
                     g2.setFont(new Font("Arial", Font.PLAIN, 12));
+
                     g2.drawString(
                             "No candidate results available.",
                             15, 75
@@ -187,6 +198,7 @@ public class VoterElectionResultsPanel extends JPanel
                 for (int i = 0; i < count; i++) {
 
                     String[] candidate = candidateResults.get(i);
+
                     int votes = Integer.parseInt(candidate[4]);
 
                     int barHeight = votes * chartHeight / maxVotes;
@@ -206,6 +218,7 @@ public class VoterElectionResultsPanel extends JPanel
 
                     g2.setColor(darkBlue);
                     g2.setFont(new Font("Arial", Font.BOLD, 9));
+
                     g2.drawString(
                             String.valueOf(votes),
                             x,
@@ -213,6 +226,7 @@ public class VoterElectionResultsPanel extends JPanel
                     );
 
                     g2.setFont(new Font("Arial", Font.PLAIN, 8));
+
                     g2.drawString(
                             candidate[0],
                             x - 3,
@@ -247,6 +261,7 @@ public class VoterElectionResultsPanel extends JPanel
         };
 
         rankingModel = new DefaultTableModel(columns, 0) {
+
             @Override
             public boolean isCellEditable(int row, int column) {
                 return false;
@@ -261,6 +276,7 @@ public class VoterElectionResultsPanel extends JPanel
         rankingTable.getTableHeader().setFont(
                 new Font("Arial", Font.BOLD, 10)
         );
+
         rankingTable.getTableHeader().setBackground(darkBlue);
         rankingTable.getTableHeader().setForeground(Color.WHITE);
 
@@ -295,13 +311,14 @@ public class VoterElectionResultsPanel extends JPanel
 
     private void loadPositions() {
 
+        updatingPositionCombo = true;
         positionComboBox.removeAllItems();
 
         String sql =
-                "SELECT DISTINCT position_name "
-                + "FROM election_positions "
-                + "WHERE election_id = ? "
-                + "ORDER BY position_id";
+                "SELECT position_name " +
+                "FROM election_positions " +
+                "WHERE election_id = ? " +
+                "ORDER BY position_id";
 
         try (Connection con = DBConnection.getConnection();
              PreparedStatement pst = con.prepareStatement(sql)) {
@@ -311,14 +328,11 @@ public class VoterElectionResultsPanel extends JPanel
             try (ResultSet rs = pst.executeQuery()) {
 
                 while (rs.next()) {
+
                     positionComboBox.addItem(
                             rs.getString("position_name")
                     );
                 }
-            }
-
-            if (positionComboBox.getItemCount() == 0) {
-                clearResults("No positions found for this election.");
             }
 
         } catch (SQLException ex) {
@@ -329,6 +343,18 @@ public class VoterElectionResultsPanel extends JPanel
                     "Database Error",
                     JOptionPane.ERROR_MESSAGE
             );
+
+        } finally {
+            updatingPositionCombo = false;
+        }
+
+        if (positionComboBox.getItemCount() == 0) {
+
+            clearResults("No positions found for this election.");
+
+        } else {
+
+            loadResults();
         }
     }
 
@@ -336,9 +362,11 @@ public class VoterElectionResultsPanel extends JPanel
 
         candidateResults.clear();
         rankingModel.setRowCount(0);
+
         summaryVotesLabel.setText("0 votes");
         leadingCandidateLabel.setText(message);
         rankingTitleLabel.setText("CANDIDATE RANKINGS");
+
         barChartPanel.repaint();
     }
 
@@ -350,42 +378,54 @@ public class VoterElectionResultsPanel extends JPanel
         String selectedPosition =
                 (String) positionComboBox.getSelectedItem();
 
-        if (selectedPosition == null) {
+        if (selectedPosition == null || electionID <= 0) {
+
+            clearResults("No election position selected.");
             return;
         }
 
         String sql =
-                "SELECT c.candidate_id, c.name, c.party, "
-                + "ep.position_name, COUNT(v.vote_id) AS total_votes "
-                + "FROM candidates c "
-                + "INNER JOIN election_positions ep "
-                + "ON c.position_id = ep.position_id "
-                + "LEFT JOIN votes v "
-                + "ON c.candidate_id = v.candidate_id "
-                + "AND v.election_id = ep.election_id "
-                + "WHERE ep.position_name = ? AND ep.election_id = ? "
-                + "GROUP BY c.candidate_id, c.name, c.party, ep.position_name "
-                + "ORDER BY total_votes DESC, c.candidate_id ASC";
+                "SELECT c.candidate_id, c.name, c.party, " +
+                "ep.position_name, COUNT(v.vote_id) AS total_votes " +
+                "FROM election_positions ep " +
+                "INNER JOIN candidates c " +
+                "ON ep.position_id = c.position_id " +
+                "LEFT JOIN votes v " +
+                "ON c.candidate_id = v.candidate_id " +
+                "AND v.election_id = ep.election_id " +
+                "WHERE ep.election_id = ? " +
+                "AND ep.position_name = ? " +
+                "GROUP BY c.candidate_id, c.name, c.party, ep.position_name " +
+                "ORDER BY total_votes DESC, c.candidate_id ASC";
 
         try (Connection con = DBConnection.getConnection();
              PreparedStatement pst = con.prepareStatement(sql)) {
 
-            pst.setString(1, selectedPosition);
-            pst.setInt(2, electionID);
+            pst.setInt(1, electionID);
+            pst.setString(2, selectedPosition);
 
             try (ResultSet rs = pst.executeQuery()) {
 
                 int rank = 1;
                 int totalPositionVotes = 0;
+
                 String leadingCandidate = "None";
                 int highestVotes = -1;
 
                 while (rs.next()) {
 
-                    String candidateID = rs.getString("candidate_id");
-                    String candidateName = rs.getString("name");
-                    String party = rs.getString("party");
-                    String position = rs.getString("position_name");
+                    String candidateID =
+                            rs.getString("candidate_id");
+
+                    String candidateName =
+                            rs.getString("name");
+
+                    String party =
+                            rs.getString("party");
+
+                    String position =
+                            rs.getString("position_name");
+
                     int votes = rs.getInt("total_votes");
 
                     totalPositionVotes += votes;
@@ -414,17 +454,24 @@ public class VoterElectionResultsPanel extends JPanel
                     rank++;
                 }
 
-                summaryVotesLabel.setText(totalPositionVotes + " votes");
+                summaryVotesLabel.setText(
+                        totalPositionVotes + " votes"
+                );
 
-                if (highestVotes > 0) {
-                    leadingCandidateLabel.setText(
-                            "Leading: " + leadingCandidate
-                    );
-                } else if (candidateResults.isEmpty()) {
+                if (candidateResults.isEmpty()) {
+
                     leadingCandidateLabel.setText(
                             "Leading candidate: None"
                     );
+
+                } else if (highestVotes > 0) {
+
+                    leadingCandidateLabel.setText(
+                            "Leading: " + leadingCandidate
+                    );
+
                 } else {
+
                     leadingCandidateLabel.setText(
                             "Leading candidate: No votes yet"
                     );
@@ -453,11 +500,13 @@ public class VoterElectionResultsPanel extends JPanel
 
         if (e.getSource() == positionComboBox) {
 
-            loadResults();
+            if (!updatingPositionCombo) {
+                loadResults();
+            }
 
         } else if (e.getSource() == refreshButton) {
 
-            loadResults();
+            loadPositions();
 
             JOptionPane.showMessageDialog(
                     this,
