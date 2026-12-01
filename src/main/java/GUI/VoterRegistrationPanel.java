@@ -15,8 +15,7 @@ import java.sql.Statement;
 import javax.swing.*;
 import javax.swing.border.LineBorder;
 
-public class VoterRegistrationPanel extends JFrame
-        implements ActionListener {
+public class VoterRegistrationPanel extends JFrame implements ActionListener {
 
     private JTextField fname, lname, birthdate, user, email;
     private JPasswordField pass;
