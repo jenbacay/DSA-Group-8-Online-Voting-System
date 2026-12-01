@@ -114,21 +114,16 @@ public class CandidatePanel extends JPanel implements ActionListener {
         candidateTable = new JTable(tableModel);
         candidateTable.setFont(new Font("Arial", Font.PLAIN, 12));
         candidateTable.setRowHeight(25);
-
-        candidateTable.getTableHeader().setFont(
-                new Font("Arial", Font.BOLD, 12));
-
+        
+        candidateTable.getTableHeader().setFont(new Font("Arial", Font.BOLD, 12));
         candidateTable.getTableHeader().setBackground(darkBlue);
         candidateTable.getTableHeader().setForeground(Color.WHITE);
 
-        candidateTable.removeColumn(
-                candidateTable.getColumnModel().getColumn(4));
+        candidateTable.removeColumn(candidateTable.getColumnModel().getColumn(4));
 
         JScrollPane scrollPane = new JScrollPane(candidateTable);
         scrollPane.setBounds(25, 250, 655, 285);
-        scrollPane.setBorder(
-                new LineBorder(new Color(200, 210, 220)));
-
+        scrollPane.setBorder(new LineBorder(new Color(200, 210, 220)));
         add(scrollPane);
 
         loadElections();

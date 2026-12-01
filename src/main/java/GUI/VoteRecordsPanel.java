@@ -9,6 +9,7 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.sql.Statement;
 import javax.swing.*;
 import javax.swing.border.LineBorder;
 import javax.swing.table.DefaultTableModel;
@@ -158,7 +159,7 @@ public class VoteRecordsPanel extends JPanel implements ActionListener {
                 }
             }
 
-            loadVoteRecords("");
+            loadVoteRecords(searchField.getText().trim());
 
         } catch (SQLException e) {
 
@@ -180,6 +181,25 @@ public class VoteRecordsPanel extends JPanel implements ActionListener {
         }
 
         return selected.id;
+    }
+
+    private void resetVoteIDIfEmpty(Connection con)
+            throws SQLException {
+
+        String countSQL = "SELECT COUNT(*) AS total FROM votes";
+
+        try (PreparedStatement ps = con.prepareStatement(countSQL);
+             ResultSet rs = ps.executeQuery()) {
+
+            if (rs.next() && rs.getInt("total") == 0) {
+
+                try (Statement st = con.createStatement()) {
+                    st.executeUpdate(
+                            "ALTER TABLE votes AUTO_INCREMENT = 1"
+                    );
+                }
+            }
+        }
     }
 
     private void loadVoteRecords(String keyword) {
@@ -212,6 +232,8 @@ public class VoteRecordsPanel extends JPanel implements ActionListener {
                         JOptionPane.ERROR_MESSAGE);
                 return;
             }
+
+            resetVoteIDIfEmpty(con);
 
             try (PreparedStatement ps = con.prepareStatement(sql)) {
 
@@ -303,4 +325,3 @@ public class VoteRecordsPanel extends JPanel implements ActionListener {
         }
     }
 }
-

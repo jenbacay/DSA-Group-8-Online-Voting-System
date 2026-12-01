@@ -1,6 +1,7 @@
 package GUI;
 
 import Database.DBConnection;
+import DataStructures.VotingGraph;
 import java.awt.Color;
 import java.awt.Font;
 import java.awt.event.ActionEvent;
@@ -28,6 +29,7 @@ public class VoterCandidatePanel extends JPanel implements ActionListener {
     private String electionName;
     private int electionID;
     private Runnable backAction;
+    private VotingGraph votingGraph;
 
     public VoterCandidatePanel(
             String voterName,
@@ -42,6 +44,8 @@ public class VoterCandidatePanel extends JPanel implements ActionListener {
         this.electionName = electionName;
         this.backAction = backAction;
 
+        votingGraph = new VotingGraph();
+
         setLayout(null);
         setBackground(new Color(240, 246, 252));
 
@@ -55,7 +59,7 @@ public class VoterCandidatePanel extends JPanel implements ActionListener {
         mainPanel.setBounds(20, 20, 845, 520);
         mainPanel.setBackground(Color.WHITE);
         mainPanel.setBorder(
-                new LineBorder(new Color(190, 215, 240), 1)
+            new LineBorder(new Color(190, 215, 240), 1)
         );
 
         add(mainPanel);
@@ -68,8 +72,9 @@ public class VoterCandidatePanel extends JPanel implements ActionListener {
         mainPanel.add(titleLabel);
 
         welcomeLabel = new JLabel(
-                "Voter: " + voterName + "     |     Voter ID: " + voterID
+            "Voter: " + voterName + "     |     Voter ID: " + voterID
         );
+
         welcomeLabel.setFont(new Font("Arial", Font.PLAIN, 13));
         welcomeLabel.setForeground(new Color(80, 80, 80));
         welcomeLabel.setBounds(35, 65, 770, 25);
@@ -139,7 +144,9 @@ public class VoterCandidatePanel extends JPanel implements ActionListener {
 
         JScrollPane scrollPane = new JScrollPane(candidateTable);
         scrollPane.setBounds(35, 195, 770, 250);
-        scrollPane.setBorder(new LineBorder(new Color(210, 220, 230)));
+        scrollPane.setBorder(
+            new LineBorder(new Color(210, 220, 230))
+        );
 
         mainPanel.add(scrollPane);
 
@@ -157,6 +164,9 @@ public class VoterCandidatePanel extends JPanel implements ActionListener {
     private void loadCandidates() {
 
         tableModel.setRowCount(0);
+
+        votingGraph.clearGraph();
+        votingGraph.addVoter(voterID);
 
         String sql =
             "SELECT c.candidate_id, c.name, c.party, ep.position_name "
@@ -183,32 +193,59 @@ public class VoterCandidatePanel extends JPanel implements ActionListener {
 
                     hasCandidates = true;
 
+                    String candidateID =
+                        rs.getString("candidate_id");
+
                     tableModel.addRow(new Object[]{
-                        rs.getString("candidate_id"),
+                        candidateID,
                         rs.getString("name"),
                         rs.getString("party"),
                         rs.getString("position_name")
                     });
+
+                    votingGraph.addCandidateConnection(
+                        voterID,
+                        candidateID
+                    );
                 }
 
                 if (!hasCandidates) {
+
                     JOptionPane.showMessageDialog(
-                            this,
-                            "There are currently no candidates for "
-                            + electionName + ".",
-                            "No Candidates",
-                            JOptionPane.INFORMATION_MESSAGE
+                        this,
+                        "There are currently no candidates for "
+                        + electionName + ".",
+                        "No Candidates",
+                        JOptionPane.INFORMATION_MESSAGE
                     );
                 }
             }
 
+            int graphCandidateCount =
+                votingGraph.getCandidates(voterID).size();
+
+            System.out.println(
+                "Voting Graph Updated!"
+            );
+
+            System.out.println(
+                "Voter: " + voterID
+            );
+
+            System.out.println(
+                "Available Candidate Connections: "
+                + graphCandidateCount
+            );
+
         } catch (SQLException ex) {
 
+            votingGraph.clearGraph();
+
             JOptionPane.showMessageDialog(
-                    this,
-                    "Unable to load candidates: " + ex.getMessage(),
-                    "Database Error",
-                    JOptionPane.ERROR_MESSAGE
+                this,
+                "Unable to load candidates: " + ex.getMessage(),
+                "Database Error",
+                JOptionPane.ERROR_MESSAGE
             );
         }
     }
@@ -218,12 +255,15 @@ public class VoterCandidatePanel extends JPanel implements ActionListener {
         String keyword = searchField.getText().trim();
 
         if (keyword.isEmpty()) {
+
             sorter.setRowFilter(null);
+
         } else {
+
             sorter.setRowFilter(
-                    RowFilter.regexFilter(
-                            "(?i)" + java.util.regex.Pattern.quote(keyword)
-                    )
+                RowFilter.regexFilter(
+                    "(?i)" + java.util.regex.Pattern.quote(keyword)
+                )
             );
         }
     }
