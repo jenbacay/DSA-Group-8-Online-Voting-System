@@ -1,6 +1,5 @@
 package GUI;
 
-import DataStructures.VotingGraph;
 import Model.Candidate;
 import Services.CandidateService;
 import Services.VotingService;
@@ -40,7 +39,6 @@ public class CastVotePanel extends JPanel implements ActionListener {
 
     private CandidateService candidateService;
     private VotingService votingService;
-    private VotingGraph votingGraph;
 
     public CastVotePanel(
             String voterName,
@@ -61,9 +59,6 @@ public class CastVotePanel extends JPanel implements ActionListener {
 
         candidateService = new CandidateService();
         votingService = new VotingService();
-
-        votingGraph = new VotingGraph();
-        votingGraph.addVoter(voterID);
 
         setLayout(new BorderLayout());
         setBackground(lightBlue);
@@ -163,9 +158,6 @@ public class CastVotePanel extends JPanel implements ActionListener {
         positionControls.clear();
         candidateSelections.clear();
         positionLimits.clear();
-
-        votingGraph.clearGraph();
-        votingGraph.addVoter(voterID);
 
         submitButton.setEnabled(true);
 
@@ -284,10 +276,6 @@ public class CastVotePanel extends JPanel implements ActionListener {
                         controls.add(radioButton);
                         candidateSelections.put(radioButton, candidate);
 
-                        radioButton.addActionListener(
-                                e -> updateVotingGraph()
-                        );
-
                         positionPanel.add(radioButton);
                     }
 
@@ -323,8 +311,6 @@ public class CastVotePanel extends JPanel implements ActionListener {
                                         JOptionPane.WARNING_MESSAGE
                                 );
                             }
-
-                            updateVotingGraph();
                         });
 
                         controls.add(checkBox);
@@ -348,24 +334,6 @@ public class CastVotePanel extends JPanel implements ActionListener {
 
         candidatePanel.revalidate();
         candidatePanel.repaint();
-    }
-
-    private void updateVotingGraph() {
-
-        votingGraph.clearCandidates(voterID);
-
-        for (AbstractButton button : candidateSelections.keySet()) {
-
-            if (button.isSelected()) {
-
-                Candidate candidate = candidateSelections.get(button);
-
-                votingGraph.addCandidateConnection(
-                        voterID,
-                        candidate.getCandidateId()
-                );
-            }
-        }
     }
 
     private void showNoCandidatesMessage(String message) {
@@ -434,9 +402,19 @@ public class CastVotePanel extends JPanel implements ActionListener {
 
     private List<String> getSelectedCandidateIDs() {
 
-        updateVotingGraph();
+        List<String> selectedIDs = new ArrayList<>();
 
-        return votingGraph.getCandidates(voterID);
+        for (AbstractButton button : candidateSelections.keySet()) {
+
+            if (button.isSelected()) {
+
+                Candidate candidate = candidateSelections.get(button);
+
+                selectedIDs.add(candidate.getCandidateId().trim());
+            }
+        }
+
+        return selectedIDs;
     }
 
     private List<String> getSelectedCandidates() {
@@ -465,8 +443,6 @@ public class CastVotePanel extends JPanel implements ActionListener {
     public void actionPerformed(ActionEvent e) {
 
         if (e.getSource() == backButton) {
-
-            votingGraph.clearGraph();
 
             if (backAction != null) {
                 backAction.run();
@@ -543,8 +519,6 @@ public class CastVotePanel extends JPanel implements ActionListener {
                                     getSelectedCandidateIDs(),
                                     getSelectedCandidates(),
                                     () -> {
-
-                                        votingGraph.clearGraph();
 
                                         if (completionAction != null) {
                                             completionAction.run();
