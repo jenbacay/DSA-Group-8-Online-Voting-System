@@ -12,12 +12,10 @@ import java.util.List;
 
 public class VoterService {
 
-    private VoterHashTable voterHashTable;
-    private boolean loaded;
+    private static VoterHashTable voterHashTable = new VoterHashTable();
+    private static boolean loaded = false;
 
     public VoterService() {
-        voterHashTable = new VoterHashTable();
-        loaded = false;
     }
 
     public Voter getVoterById(String voterId)
@@ -89,15 +87,19 @@ public class VoterService {
     public void loadVoterHashTable()
             throws SQLException {
 
-        voterHashTable.clear();
+        synchronized (VoterService.class) {
 
-        List<Voter> voters = getAllVoters();
+            loaded = false;
+            voterHashTable.clear();
 
-        for (Voter voter : voters) {
-            voterHashTable.insert(voter);
+            List<Voter> voters = getAllVoters();
+
+            for (Voter voter : voters) {
+                voterHashTable.insert(voter);
+            }
+
+            loaded = true;
         }
-
-        loaded = true;
     }
 
     public boolean verifyVoter(String voterId)
@@ -107,24 +109,39 @@ public class VoterService {
             return false;
         }
 
-        if (!loaded) {
-            loadVoterHashTable();
-        }
+        synchronized (VoterService.class) {
 
-        return voterHashTable.isRegistered(voterId.trim());
+            if (!loaded) {
+                loadVoterHashTable();
+            }
+
+            return voterHashTable.isRegistered(voterId.trim());
+        }
     }
 
     public void addVoter(Voter voter) {
 
-        if (voter != null && loaded) {
-            voterHashTable.insert(voter);
+        if (voter != null) {
+
+            synchronized (VoterService.class) {
+
+                if (loaded) {
+                    voterHashTable.insert(voter);
+                }
+            }
         }
     }
 
     public void removeVoter(String voterId) {
 
-        if (voterId != null && loaded) {
-            voterHashTable.remove(voterId.trim());
+        if (voterId != null && !voterId.trim().isEmpty()) {
+
+            synchronized (VoterService.class) {
+
+                if (loaded) {
+                    voterHashTable.remove(voterId.trim());
+                }
+            }
         }
     }
 
@@ -135,6 +152,9 @@ public class VoterService {
     }
 
     public int getVoterCount() {
-        return voterHashTable.size();
+
+        synchronized (VoterService.class) {
+            return voterHashTable.size();
+        }
     }
 }
