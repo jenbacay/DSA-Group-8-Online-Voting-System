@@ -117,18 +117,30 @@ public class ResultAnalyticsPanels extends JPanel implements ActionListener {
                 "FROM elections " +
                 "ORDER BY start_datetime DESC";
 
-        try (Connection con = DBConnection.getConnection();
-             PreparedStatement pst = con.prepareStatement(sql);
-             ResultSet rs = pst.executeQuery()) {
+        try (Connection con = DBConnection.getConnection()) {
 
-            while (rs.next()) {
-
-                electionComboBox.addItem(
-                        new ElectionOption(
-                                rs.getInt("election_id"),
-                                rs.getString("election_name")
-                        )
+            if (con == null) {
+                JOptionPane.showMessageDialog(
+                        this,
+                        "Could not connect to the database.",
+                        "Database Error",
+                        JOptionPane.ERROR_MESSAGE
                 );
+                return;
+            }
+
+            try (PreparedStatement pst = con.prepareStatement(sql);
+                 ResultSet rs = pst.executeQuery()) {
+
+                while (rs.next()) {
+
+                    electionComboBox.addItem(
+                            new ElectionOption(
+                                    rs.getInt("election_id"),
+                                    rs.getString("election_name")
+                            )
+                    );
+                }
             }
 
             if (preserveSelection && previousElectionID != -1) {
@@ -169,13 +181,6 @@ public class ResultAnalyticsPanels extends JPanel implements ActionListener {
             updatingPositionCombo = false;
 
             selectedElectionLabel.setText("Selected Election: None");
-
-            JOptionPane.showMessageDialog(
-                    this,
-                    "No elections are available.",
-                    "No Elections",
-                    JOptionPane.INFORMATION_MESSAGE
-            );
 
             return;
         }
@@ -889,16 +894,26 @@ public class ResultAnalyticsPanels extends JPanel implements ActionListener {
                 "WHERE " + eligibilityCondition;
 
         String votedSQL =
-                "SELECT COUNT(DISTINCT ves.voter_id) AS total " +
-                "FROM voter_election_status ves " +
+                "SELECT COUNT(DISTINCT vt.voter_id) AS total " +
+                "FROM votes vt " +
                 "INNER JOIN voters v " +
-                "ON ves.voter_id = v.voter_id " +
+                "ON vt.voter_id = v.voter_id " +
                 "INNER JOIN elections e " +
-                "ON ves.election_id = e.election_id " +
-                "WHERE ves.election_id = ? " +
+                "ON vt.election_id = e.election_id " +
+                "WHERE vt.election_id = ? " +
                 "AND " + eligibilityCondition;
 
         try (Connection con = DBConnection.getConnection()) {
+
+            if (con == null) {
+                JOptionPane.showMessageDialog(
+                        this,
+                        "Could not connect to the database.",
+                        "Database Error",
+                        JOptionPane.ERROR_MESSAGE
+                );
+                return;
+            }
 
             try (PreparedStatement pst =
                     con.prepareStatement(votersSQL)) {
@@ -956,7 +971,8 @@ public class ResultAnalyticsPanels extends JPanel implements ActionListener {
 
             JOptionPane.showMessageDialog(
                     this,
-                    "Unable to load election analytics.\n" + ex.getMessage(),
+                    "Unable to load election analytics.\n"
+                    + ex.getMessage(),
                     "Database Error",
                     JOptionPane.ERROR_MESSAGE
             );
