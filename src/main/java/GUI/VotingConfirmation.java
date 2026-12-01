@@ -194,6 +194,10 @@ public class VotingConfirmation extends JFrame implements ActionListener {
                 return;
             }
 
+            if (!confirmButton.isEnabled()) {
+                return;
+            }
+
             if (candidateIDs == null || candidateIDs.isEmpty()) {
 
                 JOptionPane.showMessageDialog(
@@ -228,6 +232,7 @@ public class VotingConfirmation extends JFrame implements ActionListener {
     private void saveVotes() {
 
         confirmButton.setEnabled(false);
+        cancelButton.setEnabled(false);
 
         try {
 
@@ -277,6 +282,8 @@ public class VotingConfirmation extends JFrame implements ActionListener {
             );
 
             confirmButton.setEnabled(true);
+            cancelButton.setEnabled(true);
+
             ex.printStackTrace();
         }
     }
