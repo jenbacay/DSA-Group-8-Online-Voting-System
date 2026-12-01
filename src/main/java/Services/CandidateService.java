@@ -18,31 +18,38 @@ public class CandidateService {
 
         String sql =
             "SELECT c.candidate_id, c.name, c.party, "
-            + "ep.position_id, ep.position_name "
+            + "ep.position_id, ep.position_name, ep.max_selections "
             + "FROM candidates c "
             + "INNER JOIN election_positions ep "
             + "ON c.position_id = ep.position_id "
             + "WHERE ep.election_id = ? "
-            + "ORDER BY ep.position_id, c.name";
+            + "ORDER BY ep.position_id, c.party, c.name";
 
-        try (Connection con = DBConnection.getConnection();
-             PreparedStatement pst = con.prepareStatement(sql)) {
+        try (Connection con = DBConnection.getConnection()) {
 
-            pst.setInt(1, electionId);
+            if (con == null) {
+                throw new SQLException("Database connection failed.");
+            }
 
-            try (ResultSet rs = pst.executeQuery()) {
+            try (PreparedStatement pst = con.prepareStatement(sql)) {
 
-                while (rs.next()) {
+                pst.setInt(1, electionId);
 
-                    Candidate candidate = new Candidate(
-                        rs.getString("candidate_id"),
-                        rs.getString("name"),
-                        rs.getString("party"),
-                        rs.getInt("position_id"),
-                        rs.getString("position_name")
-                    );
+                try (ResultSet rs = pst.executeQuery()) {
 
-                    candidates.add(candidate);
+                    while (rs.next()) {
+
+                        Candidate candidate = new Candidate(
+                            rs.getString("candidate_id"),
+                            rs.getString("name"),
+                            rs.getString("party"),
+                            rs.getInt("position_id"),
+                            rs.getString("position_name"),
+                            rs.getInt("max_selections")
+                        );
+
+                        candidates.add(candidate);
+                    }
                 }
             }
         }
@@ -55,28 +62,35 @@ public class CandidateService {
 
         String sql =
             "SELECT c.candidate_id, c.name, c.party, "
-            + "ep.position_id, ep.position_name "
+            + "ep.position_id, ep.position_name, ep.max_selections "
             + "FROM candidates c "
             + "INNER JOIN election_positions ep "
             + "ON c.position_id = ep.position_id "
             + "WHERE c.candidate_id = ?";
 
-        try (Connection con = DBConnection.getConnection();
-             PreparedStatement pst = con.prepareStatement(sql)) {
+        try (Connection con = DBConnection.getConnection()) {
 
-            pst.setString(1, candidateId);
+            if (con == null) {
+                throw new SQLException("Database connection failed.");
+            }
 
-            try (ResultSet rs = pst.executeQuery()) {
+            try (PreparedStatement pst = con.prepareStatement(sql)) {
 
-                if (rs.next()) {
+                pst.setString(1, candidateId);
 
-                    return new Candidate(
-                        rs.getString("candidate_id"),
-                        rs.getString("name"),
-                        rs.getString("party"),
-                        rs.getInt("position_id"),
-                        rs.getString("position_name")
-                    );
+                try (ResultSet rs = pst.executeQuery()) {
+
+                    if (rs.next()) {
+
+                        return new Candidate(
+                            rs.getString("candidate_id"),
+                            rs.getString("name"),
+                            rs.getString("party"),
+                            rs.getInt("position_id"),
+                            rs.getString("position_name"),
+                            rs.getInt("max_selections")
+                        );
+                    }
                 }
             }
         }
