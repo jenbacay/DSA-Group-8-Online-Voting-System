@@ -17,7 +17,7 @@ public class VotingGraph {
 
         if (voterId != null && !voterId.trim().isEmpty()) {
             adjacencyList.putIfAbsent(
-                voterId, new ArrayList<>()
+                    voterId.trim(), new ArrayList<>()
             );
         }
     }
@@ -25,9 +25,14 @@ public class VotingGraph {
     public void addCandidateConnection(
             String voterId, String candidateId) {
 
-        if (voterId == null || candidateId == null) {
+        if (voterId == null || voterId.trim().isEmpty()
+                || candidateId == null
+                || candidateId.trim().isEmpty()) {
             return;
         }
+
+        voterId = voterId.trim();
+        candidateId = candidateId.trim();
 
         addVoter(voterId);
 
@@ -40,28 +45,44 @@ public class VotingGraph {
 
     public List<String> getCandidates(String voterId) {
 
-        if (!adjacencyList.containsKey(voterId)) {
+        if (voterId == null
+                || !adjacencyList.containsKey(voterId.trim())) {
             return new ArrayList<>();
         }
 
         return new ArrayList<>(
-            adjacencyList.get(voterId)
+                adjacencyList.get(voterId.trim())
         );
     }
 
     public boolean hasConnection(
             String voterId, String candidateId) {
 
-        if (!adjacencyList.containsKey(voterId)) {
+        if (voterId == null || candidateId == null
+                || !adjacencyList.containsKey(voterId.trim())) {
             return false;
         }
 
-        return adjacencyList.get(voterId)
-                .contains(candidateId);
+        return adjacencyList.get(voterId.trim())
+                .contains(candidateId.trim());
+    }
+
+    public void clearCandidates(String voterId) {
+
+        if (voterId != null
+                && adjacencyList.containsKey(voterId.trim())) {
+
+            adjacencyList.put(
+                    voterId.trim(), new ArrayList<>()
+            );
+        }
     }
 
     public void removeVoter(String voterId) {
-        adjacencyList.remove(voterId);
+
+        if (voterId != null) {
+            adjacencyList.remove(voterId.trim());
+        }
     }
 
     public int getVoterCount() {
@@ -73,8 +94,8 @@ public class VotingGraph {
         for (String voterId : adjacencyList.keySet()) {
 
             System.out.println(
-                voterId + " -> "
-                + adjacencyList.get(voterId)
+                    voterId + " -> "
+                    + adjacencyList.get(voterId)
             );
         }
     }
