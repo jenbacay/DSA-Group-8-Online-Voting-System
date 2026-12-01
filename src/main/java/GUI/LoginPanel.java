@@ -1,7 +1,3 @@
-/*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- */
-
 package GUI;
 
 import Database.DBConnection;
@@ -17,10 +13,6 @@ import java.awt.event.ActionListener;
 import javax.swing.*;
 import javax.swing.border.LineBorder;
 
-/**
- *
- * @author JenJen
- */
 
 public class LoginPanel extends JFrame implements ActionListener {
 
