@@ -13,6 +13,7 @@ import java.sql.Timestamp;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.Period;
+import java.time.format.DateTimeFormatter;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -41,13 +42,15 @@ public class VotingConfirmation extends JFrame implements ActionListener {
     private JLabel electionLabel;
     private JLabel voterLabel;
     private JLabel instructionLabel;
+    private JLabel dateLabel;
 
     private JButton confirmButton;
     private JButton cancelButton;
 
+    private boolean voteSubmitted = false;
+
     private Color darkBlue = new Color(15, 61, 120);
     private Color blue = new Color(18, 130, 220);
-    private Color lightBlue = new Color(225, 242, 255);
     private Color backgroundColor = new Color(240, 246, 252);
 
     public VotingConfirmation(
@@ -133,11 +136,18 @@ public class VotingConfirmation extends JFrame implements ActionListener {
         );
 
         JScrollPane scrollPane = new JScrollPane(candidatePanel);
-        scrollPane.setBounds(30, 205, 595, 330);
+        scrollPane.setBounds(30, 205, 595, 300);
         scrollPane.setBorder(
                 new LineBorder(new Color(210, 220, 230), 1)
         );
         scrollPane.getVerticalScrollBar().setUnitIncrement(15);
+
+        dateLabel = new JLabel(
+                "Date & Time: Will be recorded after confirmation."
+        );
+        dateLabel.setFont(new Font("Arial", Font.PLAIN, 12));
+        dateLabel.setForeground(Color.GRAY);
+        dateLabel.setBounds(30, 520, 595, 25);
 
         confirmButton = new JButton("CONFIRM VOTE");
         confirmButton.setBounds(335, 560, 145, 40);
@@ -167,6 +177,7 @@ public class VotingConfirmation extends JFrame implements ActionListener {
         mainPanel.add(voterLabel);
         mainPanel.add(instructionLabel);
         mainPanel.add(scrollPane);
+        mainPanel.add(dateLabel);
         mainPanel.add(confirmButton);
         mainPanel.add(cancelButton);
 
@@ -177,6 +188,17 @@ public class VotingConfirmation extends JFrame implements ActionListener {
     public void actionPerformed(ActionEvent e) {
 
         if (e.getSource() == confirmButton) {
+
+            if (voteSubmitted) {
+
+                dispose();
+
+                if (completionAction != null) {
+                    completionAction.run();
+                }
+
+                return;
+            }
 
             if (candidateIDs == null || candidateIDs.isEmpty()) {
 
@@ -204,6 +226,7 @@ public class VotingConfirmation extends JFrame implements ActionListener {
             }
 
         } else if (e.getSource() == cancelButton) {
+
             dispose();
         }
     }
@@ -524,10 +547,13 @@ public class VotingConfirmation extends JFrame implements ActionListener {
                 }
             }
 
+            Timestamp voteTimestamp =
+                    Timestamp.valueOf(LocalDateTime.now());
+
             String insertVote =
                     "INSERT INTO votes "
-                    + "(voter_id, election_id, candidate_id, timestamp) "
-                    + "VALUES (?, ?, ?, CURRENT_TIMESTAMP)";
+                    + "(voter_id, election_id, candidate_id, `timestamp`) "
+                    + "VALUES (?, ?, ?, ?)";
 
             try (PreparedStatement pst =
                     con.prepareStatement(insertVote)) {
@@ -537,6 +563,7 @@ public class VotingConfirmation extends JFrame implements ActionListener {
                     pst.setString(1, voterID);
                     pst.setInt(2, electionID);
                     pst.setString(3, candidateID);
+                    pst.setTimestamp(4, voteTimestamp);
 
                     pst.addBatch();
                 }
@@ -547,31 +574,49 @@ public class VotingConfirmation extends JFrame implements ActionListener {
             String insertStatus =
                     "INSERT INTO voter_election_status "
                     + "(voter_id, election_id, voted_at) "
-                    + "VALUES (?, ?, CURRENT_TIMESTAMP)";
+                    + "VALUES (?, ?, ?)";
 
             try (PreparedStatement pst =
                     con.prepareStatement(insertStatus)) {
 
                 pst.setString(1, voterID);
                 pst.setInt(2, electionID);
+                pst.setTimestamp(3, voteTimestamp);
 
                 pst.executeUpdate();
             }
 
             con.commit();
 
+            String dateTime = voteTimestamp.toLocalDateTime().format(
+                    DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")
+            );
+
+            dateLabel.setText("Date & Time: " + dateTime);
+            dateLabel.setForeground(new Color(20, 140, 90));
+            dateLabel.setFont(new Font("Arial", Font.BOLD, 12));
+
+            titleLabel.setText("VOTE SUCCESSFULLY SUBMITTED!");
+
+            instructionLabel.setText(
+                    "Your vote has been successfully recorded."
+            );
+
+            instructionLabel.setForeground(new Color(20, 140, 90));
+
+            voteSubmitted = true;
+
+            confirmButton.setText("DONE");
+            confirmButton.setEnabled(true);
+            cancelButton.setVisible(false);
+
             JOptionPane.showMessageDialog(
                     this,
-                    "Your vote has been successfully submitted!",
+                    "Your vote has been successfully submitted!\n\n"
+                    + "Date & Time: " + dateTime,
                     "Vote Submitted",
                     JOptionPane.INFORMATION_MESSAGE
             );
-
-            dispose();
-
-            if (completionAction != null) {
-                completionAction.run();
-            }
 
         } catch (SQLException ex) {
 
