@@ -10,8 +10,8 @@ import java.sql.Timestamp;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.Period;
+import java.util.LinkedHashSet;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -188,6 +188,8 @@ public class VotingService {
             int electionId,
             List<String> candidateIds) throws SQLException {
 
+        System.out.println("submitVotes() was called.");
+
         if (voterId == null || voterId.trim().isEmpty()) {
             throw new SQLException("Invalid voter ID.");
         }
@@ -354,7 +356,7 @@ public class VotingService {
                 }
             }
 
-            Set<String> uniqueCandidates = new HashSet<>();
+            Set<String> uniqueCandidates = new LinkedHashSet<>();
             Map<Integer, Integer> positionCounts = new HashMap<>();
 
             String candidateSQL =
@@ -367,10 +369,15 @@ public class VotingService {
 
             for (String candidateId : candidateIds) {
 
-                if (candidateId == null
-                        || candidateId.trim().isEmpty()
-                        || !uniqueCandidates.add(candidateId.trim())) {
+                if (candidateId == null || candidateId.trim().isEmpty()) {
+                    throw new SQLException(
+                            "Duplicate or invalid candidate selection."
+                    );
+                }
 
+                String cleanCandidateId = candidateId.trim();
+
+                if (!uniqueCandidates.add(cleanCandidateId)) {
                     throw new SQLException(
                             "Duplicate or invalid candidate selection."
                     );
@@ -379,7 +386,7 @@ public class VotingService {
                 try (PreparedStatement pst =
                         con.prepareStatement(candidateSQL)) {
 
-                    pst.setString(1, candidateId.trim());
+                    pst.setString(1, cleanCandidateId);
                     pst.setInt(2, electionId);
 
                     try (ResultSet rs = pst.executeQuery()) {
@@ -434,11 +441,11 @@ public class VotingService {
             try (PreparedStatement pst =
                     con.prepareStatement(insertVoteSQL)) {
 
-                for (String candidateId : candidateIds) {
+                for (String candidateId : uniqueCandidates) {
 
                     pst.setString(1, voterId);
                     pst.setInt(2, electionId);
-                    pst.setString(3, candidateId.trim());
+                    pst.setString(3, candidateId);
                     pst.setTimestamp(4, voteTimestamp);
 
                     pst.addBatch();
@@ -463,13 +470,7 @@ public class VotingService {
 
             con.commit();
 
-            votingGraph.addVoter(voterId);
-
-            for (String candidateId : uniqueCandidates) {
-                votingGraph.addCandidateConnection(
-                        voterId, candidateId
-                );
-            }
+            System.out.println("Database vote committed successfully!");
 
             return voteTimestamp;
 
