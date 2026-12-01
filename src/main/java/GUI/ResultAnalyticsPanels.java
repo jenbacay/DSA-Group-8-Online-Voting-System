@@ -676,7 +676,7 @@ public class ResultAnalyticsPanels extends JPanel implements ActionListener {
 
         addAnalyticsValue(
                 analyticsSummaryPanel,
-                "TOTAL REGISTERED VOTERS",
+                "TOTAL ELIGIBLE VOTERS",
                 "0",
                 10,
                 8
@@ -732,7 +732,7 @@ public class ResultAnalyticsPanels extends JPanel implements ActionListener {
 
                     g2.setColor(Color.GRAY);
                     g2.drawString(
-                            "No registered voters available.",
+                            "No eligible registered voters available.",
                             20, 60
                     );
 
@@ -848,7 +848,7 @@ public class ResultAnalyticsPanels extends JPanel implements ActionListener {
         valueLabel.setBounds(x, y + 22, 190, 30);
         panel.add(valueLabel);
 
-        if (title.equals("TOTAL REGISTERED VOTERS")) {
+        if (title.equals("TOTAL ELIGIBLE VOTERS")) {
             analyticsVotersLabel = valueLabel;
         } else if (title.equals("VOTERS WHO VOTED")) {
             analyticsVotesLabel = valueLabel;
@@ -869,27 +869,47 @@ public class ResultAnalyticsPanels extends JPanel implements ActionListener {
         totalRegisteredVoters = 0;
         totalVotersWhoVoted = 0;
 
+        String eligibilityCondition =
+                "UPPER(TRIM(v.registered)) = 'YES' " +
+                "AND v.birthdate IS NOT NULL " +
+                "AND (" +
+                "(UPPER(TRIM(e.election_type)) = 'SK' " +
+                "AND TIMESTAMPDIFF(YEAR, v.birthdate, " +
+                "DATE(e.start_datetime)) BETWEEN 15 AND 30) " +
+                "OR " +
+                "(UPPER(TRIM(e.election_type)) <> 'SK' " +
+                "AND TIMESTAMPDIFF(YEAR, v.birthdate, " +
+                "DATE(e.start_datetime)) >= 18)" +
+                ")";
+
         String votersSQL =
-                "SELECT COUNT(*) AS total " +
-                "FROM voters " +
-                "WHERE registered = 'YES'";
+                "SELECT COUNT(DISTINCT v.voter_id) AS total " +
+                "FROM voters v " +
+                "INNER JOIN elections e ON e.election_id = ? " +
+                "WHERE " + eligibilityCondition;
 
         String votedSQL =
                 "SELECT COUNT(DISTINCT ves.voter_id) AS total " +
                 "FROM voter_election_status ves " +
                 "INNER JOIN voters v " +
                 "ON ves.voter_id = v.voter_id " +
+                "INNER JOIN elections e " +
+                "ON ves.election_id = e.election_id " +
                 "WHERE ves.election_id = ? " +
-                "AND v.registered = 'YES'";
+                "AND " + eligibilityCondition;
 
         try (Connection con = DBConnection.getConnection()) {
 
             try (PreparedStatement pst =
-                    con.prepareStatement(votersSQL);
-                 ResultSet rs = pst.executeQuery()) {
+                    con.prepareStatement(votersSQL)) {
 
-                if (rs.next()) {
-                    totalRegisteredVoters = rs.getInt("total");
+                pst.setInt(1, electionID);
+
+                try (ResultSet rs = pst.executeQuery()) {
+
+                    if (rs.next()) {
+                        totalRegisteredVoters = rs.getInt("total");
+                    }
                 }
             }
 
