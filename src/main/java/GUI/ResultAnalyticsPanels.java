@@ -1,9 +1,9 @@
+
 package GUI;
 
 import Database.DBConnection;
 import Model.Candidate;
 import Services.ResultsService;
-
 import javax.swing.*;
 import javax.swing.border.LineBorder;
 import javax.swing.table.DefaultTableModel;
@@ -14,8 +14,6 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class ResultAnalyticsPanels extends JPanel implements ActionListener {
-
-    private CardLayout cardLayout;
 
     private JPanel resultsPanel, analyticsPanel, barChartPanel,
             pieChartPanel, summaryPanel, rankingPanel;
@@ -53,21 +51,23 @@ public class ResultAnalyticsPanels extends JPanel implements ActionListener {
 
     public ResultAnalyticsPanels() {
 
-        setLayout(new CardLayout());
+        setLayout(null);
         setBackground(lightBlue);
-        setPreferredSize(new Dimension(690, 510));
-
-        cardLayout = (CardLayout) getLayout();
+        setBounds(0, 0, 690, 510);
 
         createResultsPanel();
         createAnalyticsPanel();
 
-        add(resultsPanel, "RESULTS");
-        add(analyticsPanel, "ANALYTICS");
+        resultsPanel.setBounds(0, 0, 690, 510);
+        analyticsPanel.setBounds(0, 0, 690, 510);
+
+        add(resultsPanel);
+        add(analyticsPanel);
+
+        analyticsPanel.setVisible(false);
+        resultsPanel.setVisible(true);
 
         loadElections(false);
-
-        cardLayout.show(this, "RESULTS");
     }
 
     private static class ElectionOption {
@@ -160,7 +160,6 @@ public class ResultAnalyticsPanels extends JPanel implements ActionListener {
                             electionComboBox.getItemAt(i);
 
                     if (option.getElectionID() == previousElectionID) {
-
                         electionComboBox.setSelectedIndex(i);
                         break;
                     }
@@ -217,76 +216,64 @@ public class ResultAnalyticsPanels extends JPanel implements ActionListener {
         titleLabel.setFont(new Font("Arial", Font.BOLD, 22));
         titleLabel.setForeground(darkBlue);
         titleLabel.setBounds(20, 10, 500, 32);
-
         resultsPanel.add(titleLabel);
 
         JLabel subtitleLabel = new JLabel(
                 "View results for a specific election"
         );
-
         subtitleLabel.setFont(new Font("Arial", Font.PLAIN, 12));
         subtitleLabel.setForeground(Color.GRAY);
         subtitleLabel.setBounds(20, 42, 550, 22);
-
         resultsPanel.add(subtitleLabel);
 
         JLabel electionLabel = new JLabel("Select Election:");
         electionLabel.setFont(new Font("Arial", Font.PLAIN, 12));
         electionLabel.setBounds(20, 70, 100, 28);
-
         resultsPanel.add(electionLabel);
 
         electionComboBox = new JComboBox<>();
         electionComboBox.setFont(new Font("Arial", Font.PLAIN, 12));
         electionComboBox.setBounds(120, 70, 240, 28);
         electionComboBox.addActionListener(this);
-
         resultsPanel.add(electionComboBox);
 
         JLabel positionLabel = new JLabel("Position:");
         positionLabel.setFont(new Font("Arial", Font.PLAIN, 12));
         positionLabel.setBounds(375, 70, 65, 28);
-
         resultsPanel.add(positionLabel);
 
         positionComboBox = new JComboBox<>();
         positionComboBox.setFont(new Font("Arial", Font.PLAIN, 12));
         positionComboBox.setBounds(440, 70, 230, 28);
         positionComboBox.addActionListener(this);
-
         resultsPanel.add(positionComboBox);
 
         summaryPanel = new JPanel(null);
         summaryPanel.setBackground(Color.WHITE);
         summaryPanel.setBorder(new LineBorder(borderBlue, 1));
         summaryPanel.setBounds(20, 108, 650, 65);
-
         resultsPanel.add(summaryPanel);
 
         JLabel summaryHeading = new JLabel("RESULTS SUMMARY");
         summaryHeading.setFont(new Font("Arial", Font.BOLD, 12));
         summaryHeading.setForeground(darkBlue);
         summaryHeading.setBounds(10, 5, 200, 20);
-
         summaryPanel.add(summaryHeading);
 
         JLabel totalVotesText = new JLabel("Total votes:");
         totalVotesText.setFont(new Font("Arial", Font.PLAIN, 11));
         totalVotesText.setBounds(10, 32, 80, 20);
-
         summaryPanel.add(totalVotesText);
 
         summaryVotesLabel = new JLabel("0 votes");
         summaryVotesLabel.setFont(new Font("Arial", Font.BOLD, 13));
         summaryVotesLabel.setForeground(blue);
         summaryVotesLabel.setBounds(85, 32, 100, 20);
-
         summaryPanel.add(summaryVotesLabel);
 
         leadingCandidateLabel = new JLabel("Leading candidate: None");
         leadingCandidateLabel.setFont(new Font("Arial", Font.PLAIN, 11));
         leadingCandidateLabel.setBounds(220, 32, 410, 20);
-
         summaryPanel.add(leadingCandidateLabel);
 
         barChartPanel = new JPanel() {
@@ -319,9 +306,7 @@ public class ResultAnalyticsPanels extends JPanel implements ActionListener {
                 int maxVotes = 1;
 
                 for (String[] candidate : candidateResults) {
-
                     int votes = Integer.parseInt(candidate[4]);
-
                     maxVotes = Math.max(maxVotes, votes);
                 }
 
@@ -336,7 +321,6 @@ public class ResultAnalyticsPanels extends JPanel implements ActionListener {
                 if (candidateResults.isEmpty()) {
 
                     g2.setColor(Color.GRAY);
-
                     g2.drawString(
                             "No candidate results available.",
                             15, 70
@@ -361,7 +345,6 @@ public class ResultAnalyticsPanels extends JPanel implements ActionListener {
                 for (int i = 0; i < count; i++) {
 
                     String[] candidate = candidateResults.get(i);
-
                     int votes = Integer.parseInt(candidate[4]);
 
                     int barHeight = votes * chartHeight / maxVotes;
@@ -372,11 +355,8 @@ public class ResultAnalyticsPanels extends JPanel implements ActionListener {
                     int y = chartBottom - barHeight;
 
                     if (candidate[3].equalsIgnoreCase(firstParty)) {
-
                         g2.setColor(blue);
-
                     } else {
-
                         g2.setColor(green);
                     }
 
@@ -392,7 +372,6 @@ public class ResultAnalyticsPanels extends JPanel implements ActionListener {
                     );
 
                     g2.setFont(new Font("Arial", Font.PLAIN, 8));
-
                     g2.drawString(
                             candidate[0],
                             x - 3,
@@ -408,21 +387,18 @@ public class ResultAnalyticsPanels extends JPanel implements ActionListener {
         barChartPanel.setBackground(Color.WHITE);
         barChartPanel.setBorder(new LineBorder(borderBlue, 1));
         barChartPanel.setBounds(20, 183, 315, 270);
-
         resultsPanel.add(barChartPanel);
 
         rankingPanel = new JPanel(null);
         rankingPanel.setBackground(Color.WHITE);
         rankingPanel.setBorder(new LineBorder(borderBlue, 1));
         rankingPanel.setBounds(345, 183, 325, 270);
-
         resultsPanel.add(rankingPanel);
 
         rankingTitleLabel = new JLabel("CANDIDATE RANKINGS");
         rankingTitleLabel.setFont(new Font("Arial", Font.BOLD, 13));
         rankingTitleLabel.setForeground(darkBlue);
         rankingTitleLabel.setBounds(8, 5, 310, 22);
-
         rankingPanel.add(rankingTitleLabel);
 
         String[] columns = {
@@ -455,7 +431,6 @@ public class ResultAnalyticsPanels extends JPanel implements ActionListener {
 
         JScrollPane rankingScrollPane = new JScrollPane(rankingTable);
         rankingScrollPane.setBounds(5, 30, 313, 230);
-
         rankingPanel.add(rankingScrollPane);
 
         refreshResultsButton = new JButton("REFRESH RESULTS");
@@ -465,7 +440,6 @@ public class ResultAnalyticsPanels extends JPanel implements ActionListener {
         refreshResultsButton.setFocusPainted(false);
         refreshResultsButton.setBounds(20, 465, 180, 32);
         refreshResultsButton.addActionListener(this);
-
         resultsPanel.add(refreshResultsButton);
 
         showAnalyticsButton = new JButton("SHOW ANALYTICS");
@@ -475,7 +449,6 @@ public class ResultAnalyticsPanels extends JPanel implements ActionListener {
         showAnalyticsButton.setFocusPainted(false);
         showAnalyticsButton.setBounds(470, 465, 200, 32);
         showAnalyticsButton.addActionListener(this);
-
         resultsPanel.add(showAnalyticsButton);
     }
 
@@ -489,7 +462,6 @@ public class ResultAnalyticsPanels extends JPanel implements ActionListener {
         int electionID = getSelectedElectionID();
 
         if (electionID == -1) {
-
             updatingPositionCombo = false;
             return;
         }
@@ -541,7 +513,6 @@ public class ResultAnalyticsPanels extends JPanel implements ActionListener {
             );
 
         } finally {
-
             updatingPositionCombo = false;
         }
     }
@@ -560,7 +531,6 @@ public class ResultAnalyticsPanels extends JPanel implements ActionListener {
 
             clearResultSummary();
             barChartPanel.repaint();
-
             return;
         }
 
@@ -580,13 +550,11 @@ public class ResultAnalyticsPanels extends JPanel implements ActionListener {
                 String candidateName = candidate.getName();
                 String party = candidate.getParty();
                 String position = candidate.getPositionName();
-
                 int votes = candidate.getVotesReceived();
 
                 totalPositionVotes += votes;
 
                 if (votes > highestVotes) {
-
                     highestVotes = votes;
                     leadingCandidate = candidateName;
                 }
@@ -687,24 +655,20 @@ public class ResultAnalyticsPanels extends JPanel implements ActionListener {
         titleLabel.setFont(new Font("Arial", Font.BOLD, 22));
         titleLabel.setForeground(darkBlue);
         titleLabel.setBounds(20, 10, 500, 32);
-
         analyticsPanel.add(titleLabel);
 
         JLabel subtitleLabel = new JLabel(
                 "Voter participation for the selected election"
         );
-
         subtitleLabel.setFont(new Font("Arial", Font.PLAIN, 12));
         subtitleLabel.setForeground(Color.GRAY);
         subtitleLabel.setBounds(20, 42, 550, 22);
-
         analyticsPanel.add(subtitleLabel);
 
         selectedElectionLabel = new JLabel("Selected Election: None");
         selectedElectionLabel.setFont(new Font("Arial", Font.BOLD, 12));
         selectedElectionLabel.setForeground(darkBlue);
         selectedElectionLabel.setBounds(20, 70, 630, 25);
-
         analyticsPanel.add(selectedElectionLabel);
 
         JPanel analyticsSummaryPanel = new JPanel(null);
@@ -712,9 +676,7 @@ public class ResultAnalyticsPanels extends JPanel implements ActionListener {
         analyticsSummaryPanel.setBorder(
                 new LineBorder(borderBlue, 1)
         );
-
         analyticsSummaryPanel.setBounds(20, 100, 650, 75);
-
         analyticsPanel.add(analyticsSummaryPanel);
 
         addAnalyticsValue(
@@ -785,14 +747,12 @@ public class ResultAnalyticsPanels extends JPanel implements ActionListener {
                     int notVotedAngle = 360 - votedAngle;
 
                     g2.setColor(green);
-
                     g2.fillArc(
                             x, y, size, size,
                             90, -votedAngle
                     );
 
                     g2.setColor(new Color(220, 230, 240));
-
                     g2.fillArc(
                             x, y, size, size,
                             90 - votedAngle, -notVotedAngle
@@ -801,7 +761,6 @@ public class ResultAnalyticsPanels extends JPanel implements ActionListener {
                 } else {
 
                     g2.setColor(Color.GRAY);
-
                     g2.drawString(
                             "No eligible registered voters available.",
                             20, 65
@@ -816,7 +775,6 @@ public class ResultAnalyticsPanels extends JPanel implements ActionListener {
                 g2.fillRect(legendX, 75, 16, 16);
 
                 g2.setColor(darkBlue);
-
                 g2.drawString(
                         "Voters who voted: " + totalVotersWhoVoted,
                         legendX + 25, 88
@@ -826,7 +784,6 @@ public class ResultAnalyticsPanels extends JPanel implements ActionListener {
                 g2.fillRect(legendX, 115, 16, 16);
 
                 g2.setColor(darkBlue);
-
                 g2.drawString(
                         "Voters who did not vote: " + notVoted,
                         legendX + 25, 128
@@ -838,7 +795,6 @@ public class ResultAnalyticsPanels extends JPanel implements ActionListener {
                         : 0;
 
                 g2.setFont(new Font("Arial", Font.BOLD, 15));
-
                 g2.drawString(
                         String.format("Turnout: %.2f%%", rate),
                         legendX, 170
@@ -852,7 +808,6 @@ public class ResultAnalyticsPanels extends JPanel implements ActionListener {
         pieChartPanel.setBackground(Color.WHITE);
         pieChartPanel.setBorder(new LineBorder(borderBlue, 1));
         pieChartPanel.setBounds(20, 190, 650, 260);
-
         analyticsPanel.add(pieChartPanel);
 
         backButton = new JButton("BACK TO RESULTS");
@@ -862,7 +817,6 @@ public class ResultAnalyticsPanels extends JPanel implements ActionListener {
         backButton.setFocusPainted(false);
         backButton.setBounds(20, 465, 180, 32);
         backButton.addActionListener(this);
-
         analyticsPanel.add(backButton);
 
         refreshAnalyticsButton = new JButton("REFRESH ANALYTICS");
@@ -872,7 +826,6 @@ public class ResultAnalyticsPanels extends JPanel implements ActionListener {
         refreshAnalyticsButton.setFocusPainted(false);
         refreshAnalyticsButton.setBounds(450, 465, 220, 32);
         refreshAnalyticsButton.addActionListener(this);
-
         analyticsPanel.add(refreshAnalyticsButton);
     }
 
@@ -888,14 +841,12 @@ public class ResultAnalyticsPanels extends JPanel implements ActionListener {
         titleLabel.setFont(new Font("Arial", Font.PLAIN, 10));
         titleLabel.setForeground(Color.GRAY);
         titleLabel.setBounds(x, y, 200, 18);
-
         panel.add(titleLabel);
 
         JLabel valueLabel = new JLabel(value);
         valueLabel.setFont(new Font("Arial", Font.BOLD, 22));
         valueLabel.setForeground(darkBlue);
         valueLabel.setBounds(x, y + 22, 190, 30);
-
         panel.add(valueLabel);
 
         if (title.equals("TOTAL ELIGIBLE VOTERS")) {
@@ -917,7 +868,6 @@ public class ResultAnalyticsPanels extends JPanel implements ActionListener {
         int electionID = getSelectedElectionID();
 
         if (electionID == -1) {
-
             clearAnalytics();
             return;
         }
@@ -996,7 +946,6 @@ public class ResultAnalyticsPanels extends JPanel implements ActionListener {
             double turnout = 0;
 
             if (totalRegisteredVoters > 0) {
-
                 turnout = totalVotersWhoVoted * 100.0
                         / totalRegisteredVoters;
             }
@@ -1080,12 +1029,20 @@ public class ResultAnalyticsPanels extends JPanel implements ActionListener {
         } else if (e.getSource() == showAnalyticsButton) {
 
             updateAnalytics();
-            cardLayout.show(this, "ANALYTICS");
+
+            resultsPanel.setVisible(false);
+            analyticsPanel.setVisible(true);
+
+            analyticsPanel.repaint();
 
         } else if (e.getSource() == backButton) {
 
             loadResults();
-            cardLayout.show(this, "RESULTS");
+
+            analyticsPanel.setVisible(false);
+            resultsPanel.setVisible(true);
+
+            resultsPanel.repaint();
 
         } else if (e.getSource() == refreshResultsButton) {
 
