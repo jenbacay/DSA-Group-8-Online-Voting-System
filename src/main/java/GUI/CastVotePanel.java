@@ -1,3 +1,4 @@
+
 package GUI;
 
 import Model.Candidate;
@@ -60,49 +61,46 @@ public class CastVotePanel extends JPanel implements ActionListener {
         candidateService = new CandidateService();
         votingService = new VotingService();
 
-        setLayout(new BorderLayout());
+        setLayout(null);
         setBackground(lightBlue);
+        setBounds(0, 0, 900, 650);
 
-        mainPanel = new JPanel(new BorderLayout(15, 10));
+        mainPanel = new JPanel(null);
         mainPanel.setBackground(Color.WHITE);
-        mainPanel.setBorder(new EmptyBorder(20, 25, 20, 25));
+        mainPanel.setBorder(new EmptyBorder(10, 10, 10, 10));
+        add(mainPanel);
 
-        add(mainPanel, BorderLayout.CENTER);
-
-        headerPanel = new JPanel();
-        headerPanel.setLayout(new BoxLayout(headerPanel, BoxLayout.Y_AXIS));
+        headerPanel = new JPanel(null);
         headerPanel.setBackground(Color.WHITE);
+        mainPanel.add(headerPanel);
 
         titleLabel = new JLabel("Welcome, " + voterName + "!");
         titleLabel.setFont(new Font("Arial", Font.BOLD, 23));
         titleLabel.setForeground(darkBlue);
+        titleLabel.setBounds(0, 0, 600, 30);
+        headerPanel.add(titleLabel);
 
         voterIDLabel = new JLabel("Voter ID: " + voterID);
         voterIDLabel.setFont(new Font("Arial", Font.PLAIN, 14));
         voterIDLabel.setForeground(new Color(50, 90, 140));
+        voterIDLabel.setBounds(0, 32, 600, 22);
+        headerPanel.add(voterIDLabel);
 
         electionLabel = new JLabel("Election: " + electionName);
         electionLabel.setFont(new Font("Arial", Font.BOLD, 13));
         electionLabel.setForeground(new Color(35, 85, 130));
+        electionLabel.setBounds(0, 55, 600, 22);
+        headerPanel.add(electionLabel);
 
         JLabel instructionLabel = new JLabel(
                 "Select candidates for each position."
         );
         instructionLabel.setFont(new Font("Arial", Font.PLAIN, 13));
         instructionLabel.setForeground(Color.DARK_GRAY);
-
-        headerPanel.add(titleLabel);
-        headerPanel.add(Box.createVerticalStrut(5));
-        headerPanel.add(voterIDLabel);
-        headerPanel.add(Box.createVerticalStrut(5));
-        headerPanel.add(electionLabel);
-        headerPanel.add(Box.createVerticalStrut(8));
+        instructionLabel.setBounds(0, 78, 600, 20);
         headerPanel.add(instructionLabel);
 
-        mainPanel.add(headerPanel, BorderLayout.NORTH);
-
-        candidatePanel = new JPanel();
-        candidatePanel.setLayout(new BoxLayout(candidatePanel, BoxLayout.Y_AXIS));
+        candidatePanel = new JPanel(null);
         candidatePanel.setBackground(Color.WHITE);
         candidatePanel.setBorder(new EmptyBorder(10, 10, 10, 10));
 
@@ -118,21 +116,19 @@ public class CastVotePanel extends JPanel implements ActionListener {
         scrollPane.setHorizontalScrollBarPolicy(
                 JScrollPane.HORIZONTAL_SCROLLBAR_NEVER
         );
+        mainPanel.add(scrollPane);
 
-        mainPanel.add(scrollPane, BorderLayout.CENTER);
-
-        JPanel buttonPanel = new JPanel(
-                new FlowLayout(FlowLayout.RIGHT, 10, 0)
-        );
+        JPanel buttonPanel = new JPanel(null);
         buttonPanel.setBackground(Color.WHITE);
+        mainPanel.add(buttonPanel);
 
         backButton = new JButton("Back to Election");
         backButton.setFont(new Font("Arial", Font.PLAIN, 12));
         backButton.setForeground(darkBlue);
         backButton.setBackground(lightBlue);
         backButton.setFocusPainted(false);
-        backButton.setPreferredSize(new Dimension(155, 38));
         backButton.addActionListener(this);
+        buttonPanel.add(backButton);
 
         submitButton = new JButton("Submit Vote");
         submitButton.setFont(new Font("Arial", Font.BOLD, 14));
@@ -141,15 +137,141 @@ public class CastVotePanel extends JPanel implements ActionListener {
         submitButton.setFocusPainted(false);
         submitButton.setBorderPainted(false);
         submitButton.setCursor(new Cursor(Cursor.HAND_CURSOR));
-        submitButton.setPreferredSize(new Dimension(145, 38));
         submitButton.addActionListener(this);
-
-        buttonPanel.add(backButton);
         buttonPanel.add(submitButton);
 
-        mainPanel.add(buttonPanel, BorderLayout.SOUTH);
+        addComponentListener(new ComponentAdapter() {
+            @Override
+            public void componentResized(ComponentEvent e) {
+                layoutComponents();
+                resizeCandidateComponents();
+            }
+        });
 
+        layoutComponents();
         loadCandidates();
+
+        SwingUtilities.invokeLater(() -> {
+            layoutComponents();
+            resizeCandidateComponents();
+        });
+    }
+
+    private void layoutComponents() {
+
+        int panelWidth = getWidth();
+        int panelHeight = getHeight();
+
+        if (panelWidth <= 0) {
+            panelWidth = 920;
+        }
+
+        if (panelHeight <= 0) {
+            panelHeight = 650;
+        }
+
+        int mainWidth = Math.max(300, panelWidth - 30);
+        int mainHeight = Math.max(300, panelHeight - 30);
+
+        mainPanel.setBounds(15, 15, mainWidth, mainHeight);
+
+        int innerWidth = mainWidth - 30;
+
+        headerPanel.setBounds(15, 10, innerWidth, 100);
+
+        scrollPane.setBounds(
+                15,
+                120,
+                innerWidth,
+                Math.max(150, mainHeight - 200)
+        );
+
+        Component buttonPanel = mainPanel.getComponent(2);
+
+        int buttonPanelWidth = innerWidth;
+        int buttonPanelY = mainHeight - 70;
+
+        buttonPanel.setBounds(
+                15,
+                buttonPanelY,
+                buttonPanelWidth,
+                45
+        );
+
+        int submitX = buttonPanelWidth - 155;
+        int backX = submitX - 165;
+
+        backButton.setBounds(backX, 3, 155, 38);
+        submitButton.setBounds(submitX, 3, 145, 38);
+
+        mainPanel.revalidate();
+        mainPanel.repaint();
+    }
+
+    private void resizeCandidateComponents() {
+
+        if (candidatePanel == null || scrollPane == null) {
+            return;
+        }
+
+        int contentWidth = scrollPane.getViewport().getExtentSize().width;
+
+        if (contentWidth <= 0) {
+            contentWidth = Math.max(600, getWidth() - 100);
+        }
+
+        contentWidth = Math.max(600, contentWidth);
+
+        int positionWidth = contentWidth - 20;
+
+        for (Component component : candidatePanel.getComponents()) {
+
+            if (component instanceof JPanel) {
+
+                JPanel positionPanel = (JPanel) component;
+
+                Rectangle bounds = positionPanel.getBounds();
+
+                positionPanel.setBounds(
+                        bounds.x,
+                        bounds.y,
+                        positionWidth,
+                        bounds.height
+                );
+
+                for (Component child : positionPanel.getComponents()) {
+
+                    Rectangle childBounds = child.getBounds();
+
+                    child.setBounds(
+                            childBounds.x,
+                            childBounds.y,
+                            Math.max(100, positionWidth - 30),
+                            childBounds.height
+                    );
+                }
+
+            } else {
+
+                Rectangle bounds = component.getBounds();
+
+                component.setBounds(
+                        bounds.x,
+                        bounds.y,
+                        positionWidth,
+                        bounds.height
+                );
+            }
+        }
+
+        Dimension currentSize = candidatePanel.getPreferredSize();
+
+        candidatePanel.setPreferredSize(
+                new Dimension(contentWidth, currentSize.height)
+        );
+
+        candidatePanel.revalidate();
+        candidatePanel.repaint();
     }
 
     private void loadCandidates() {
@@ -206,6 +328,7 @@ public class CastVotePanel extends JPanel implements ActionListener {
 
                 if (!candidateList.containsKey(position)) {
                     candidateList.put(position, new ArrayList<>());
+
                     positionLimits.put(
                             position,
                             Math.max(candidate.getMaxSelections(), 1)
@@ -214,6 +337,8 @@ public class CastVotePanel extends JPanel implements ActionListener {
 
                 candidateList.get(position).add(candidate);
             }
+
+            int y = 5;
 
             for (String position : candidateList.keySet()) {
 
@@ -225,15 +350,15 @@ public class CastVotePanel extends JPanel implements ActionListener {
                 JLabel positionLabel = new JLabel(position);
                 positionLabel.setFont(new Font("Arial", Font.BOLD, 16));
                 positionLabel.setForeground(darkBlue);
-                positionLabel.setAlignmentX(Component.LEFT_ALIGNMENT);
-
+                positionLabel.setBounds(5, y, 570, 25);
                 candidatePanel.add(positionLabel);
-                candidatePanel.add(Box.createVerticalStrut(8));
 
-                JPanel positionPanel = new JPanel();
-                positionPanel.setLayout(
-                        new BoxLayout(positionPanel, BoxLayout.Y_AXIS)
-                );
+                y += 30;
+
+                int positionHeight =
+                        48 + (positionCandidates.size() * 30);
+
+                JPanel positionPanel = new JPanel(null);
                 positionPanel.setBackground(Color.WHITE);
                 positionPanel.setBorder(
                         BorderFactory.createCompoundBorder(
@@ -241,10 +366,8 @@ public class CastVotePanel extends JPanel implements ActionListener {
                                 new EmptyBorder(10, 12, 10, 12)
                         )
                 );
-                positionPanel.setAlignmentX(Component.LEFT_ALIGNMENT);
-                positionPanel.setMaximumSize(
-                        new Dimension(Integer.MAX_VALUE, 400)
-                );
+                positionPanel.setBounds(5, y, 580, positionHeight);
+                candidatePanel.add(positionPanel);
 
                 JLabel limitLabel = new JLabel(
                         maxSelections == 1
@@ -254,12 +377,13 @@ public class CastVotePanel extends JPanel implements ActionListener {
 
                 limitLabel.setFont(new Font("Arial", Font.ITALIC, 12));
                 limitLabel.setForeground(Color.GRAY);
-
+                limitLabel.setBounds(10, 5, 550, 20);
                 positionPanel.add(limitLabel);
-                positionPanel.add(Box.createVerticalStrut(8));
 
                 List<AbstractButton> controls = new ArrayList<>();
                 positionControls.put(position, controls);
+
+                int controlY = 30;
 
                 if (maxSelections == 1) {
 
@@ -271,12 +395,16 @@ public class CastVotePanel extends JPanel implements ActionListener {
                                 new JRadioButton(candidate.toString());
 
                         styleCandidate(radioButton);
+                        radioButton.setBounds(
+                                10, controlY, 550, 28
+                        );
 
                         group.add(radioButton);
                         controls.add(radioButton);
                         candidateSelections.put(radioButton, candidate);
-
                         positionPanel.add(radioButton);
+
+                        controlY += 30;
                     }
 
                 } else {
@@ -287,6 +415,9 @@ public class CastVotePanel extends JPanel implements ActionListener {
                                 new JCheckBox(candidate.toString());
 
                         styleCandidate(checkBox);
+                        checkBox.setBounds(
+                                10, controlY, 550, 28
+                        );
 
                         checkBox.addActionListener(e -> {
 
@@ -316,12 +447,22 @@ public class CastVotePanel extends JPanel implements ActionListener {
                         controls.add(checkBox);
                         candidateSelections.put(checkBox, candidate);
                         positionPanel.add(checkBox);
+
+                        controlY += 30;
                     }
                 }
 
-                candidatePanel.add(positionPanel);
-                candidatePanel.add(Box.createVerticalStrut(15));
+                y += positionHeight + 15;
             }
+
+            candidatePanel.setPreferredSize(
+                    new Dimension(
+                            Math.max(600, scrollPane.getViewport().getExtentSize().width),
+                            y + 10
+                    )
+            );
+
+            resizeCandidateComponents();
 
         } catch (SQLException ex) {
 
@@ -343,11 +484,20 @@ public class CastVotePanel extends JPanel implements ActionListener {
         JLabel messageLabel = new JLabel(message);
         messageLabel.setFont(new Font("Arial", Font.PLAIN, 14));
         messageLabel.setForeground(Color.GRAY);
-        messageLabel.setAlignmentX(Component.LEFT_ALIGNMENT);
+        messageLabel.setBounds(10, 10, 570, 30);
 
         candidatePanel.add(messageLabel);
 
+        candidatePanel.setPreferredSize(
+                new Dimension(
+                        Math.max(600, scrollPane.getViewport().getExtentSize().width),
+                        60
+                )
+        );
+
         submitButton.setEnabled(false);
+
+        resizeCandidateComponents();
 
         candidatePanel.revalidate();
         candidatePanel.repaint();
@@ -360,8 +510,6 @@ public class CastVotePanel extends JPanel implements ActionListener {
         button.setBackground(Color.WHITE);
         button.setFocusPainted(false);
         button.setOpaque(false);
-        button.setAlignmentX(Component.LEFT_ALIGNMENT);
-        button.setMaximumSize(new Dimension(Integer.MAX_VALUE, 30));
         button.setCursor(new Cursor(Cursor.HAND_CURSOR));
     }
 
